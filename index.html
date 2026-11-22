@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>保養品成分解碼器</title>
+<style id="css">
+:root{--bg:#f7f4ef;--card:#fff;--ink:#24211d;--mute:#7b746a;--line:#ebe5db;--soft:#f3eee6;--accent:#a8693f;--accent-ink:#fff;--warn:#fff6e8;--warn-line:#efcf98;--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(70,45,20,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#161412;--card:#201d1a;--ink:#efe9e1;--mute:#a69e93;--line:#34302a;--soft:#2a2622;--accent:#d49d72;--accent-ink:#1b1511;--warn:#2a2118;--warn-line:#6a5132;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+#app{max-width:880px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:26px;margin:0;letter-spacing:.02em}
+h2{font-size:20px;margin:0}
+h3{font-size:16px;margin:0 0 14px}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.top{margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:var(--shadow)}
+.shelf-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.shelf-h h2{font-size:16px}
+.shelf-h h2 span{color:var(--mute);font-weight:400;margin-left:4px}
+.chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.pchip{flex:0 0 auto;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;min-width:150px;max-width:240px;font:inherit}
+.pchip small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--mute)}
+.btn.danger{border-color:#d9534f;color:#d9534f}
+.btn[disabled]{opacity:.55;cursor:default}
+label.f{display:block;font-size:13px;color:var(--mute);margin:0 0 12px}
+label.f input,label.f textarea,label.f select{display:block;width:100%;margin-top:5px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+label.f textarea{resize:vertical;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.photo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 14px}
+.hint{color:var(--mute);font-size:13px}
+.hero-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.brand{color:var(--mute);font-size:13px;letter-spacing:.03em}
+.note{margin:8px 0 0;font-size:14px;background:var(--soft);border-radius:10px;padding:8px 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--soft);border-radius:12px;padding:12px}
+.stat .k{font-size:12px;color:var(--mute)}
+.stat .v{font-size:22px;font-weight:650;line-height:1.25;margin-top:2px}
+.stat .v.sm{font-size:15px;font-weight:600}
+.strip-label{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
+.strip{display:flex;gap:2px;height:34px;border-radius:8px;overflow:hidden}
+.seg{flex:1;min-width:4px;cursor:pointer;transition:transform .12s}
+.seg:hover{transform:scaleY(1.12)}
+.seg.unk{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)!important;outline:1px dashed var(--mute);outline-offset:-1px}
+.top5{display:flex;margin-top:4px;font-size:11px;color:var(--mute)}
+.top5 span{border-top:2px solid var(--mute);padding-top:3px}
+.strip-note{font-size:12.5px;color:var(--mute);margin-top:10px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 28px;align-items:center;gap:10px;margin-top:10px}
+.bar-lab{font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.bar-lab i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.bar-lab small{color:var(--mute);font-size:11px}
+.bar-track{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px}
+.bar-n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar-items{grid-column:2/4;font-size:12.5px;color:var(--mute);margin-top:-4px}
+.warn{background:var(--warn);border-color:var(--warn-line)}
+.warn ul{margin:0;padding-left:18px}
+.warn li{margin:4px 0;font-size:14px}
+.unkbox{border-style:dashed}
+.list .it{display:grid;grid-template-columns:30px minmax(0,1.3fr) 118px minmax(0,1.6fr);gap:10px;padding:11px 4px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+.list .it:hover{background:var(--soft)}
+.list .head{cursor:default;font-size:12px;color:var(--mute);border-top:none;padding-top:0}
+.list .head:hover{background:none}
+.n{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;padding-top:2px}
+.inci{font-weight:600;font-size:14px;word-break:break-word}
+.zh{font-size:13px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink);white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.chip.unk{--c:var(--mute)}
+.func{font-size:14px}
+.caut{display:block;font-size:12.5px;color:#b26a12;margin-top:2px}
+@media (prefers-color-scheme:dark){.caut{color:#e0a85a}}
+.ai{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mute);margin-left:4px;vertical-align:1px}
+.more{grid-column:2/5;font-size:13px;color:var(--mute);background:var(--soft);border-radius:8px;padding:8px 10px}
+.it.open{background:var(--soft)}
+.foot{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.7}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:640px){
+ .stats{grid-template-columns:1fr 1fr}
+ .grid2{grid-template-columns:1fr}
+ .bar-row{grid-template-columns:118px 1fr 24px}
+ .list .it{grid-template-columns:26px 1fr}
+ .list .it>.c3,.list .it>.c4{grid-column:2}
+ .list .head{display:none}
+ .more{grid-column:2}
+ .hero-top{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script type="application/json" id="state">{"v":1,"products":[{"id":"p-ricemilk","brand":"Beauty of Joseon","name":"Glow Replenishing Rice Milk","type":"化妝水 Toner","date":"2026-11-14","note":"","ingredients":["Water","Methylpropanediol","Propanediol","1,2-Hexanediol","Glycerin","Glycereth-26","Polymethyl Methacrylate","Oryza Sativa (Rice) Extract","Coptis Japonica Root Extract","Ulmus Davidiana Root Extract","Amaranthus Caudatus Seed Extract","Ficus Carica (Fig) Fruit Extract","Centella Asiatica Extract","Theobroma Cacao (Cocoa) Seed Extract","Hydrogenated Lecithin","Sodium Hyaluronate","Panthenol","Hydroxyethyl Urea","Aluminum Chlorohydrate","Butylene Glycol","Microcrystalline Cellulose","Sodium Citrate","Kaolin","Ethylhexylglycerin","Dipotassium Glycyrrhizate","Citric Acid","Dextrin","Ceramide NP","Tocopherol","Rice Amino Acids"]}],"custom":{}}</script>
+<script id="main">
+(function(){
+'use strict';
+var TITLE='保養品成分解碼器';
+var LS_KEY='skincare-decoder-v1';
+var CATS={
+ base:['基底與溶劑','Base & solvent','#9aa3ad'],
+ humectant:['保濕','Humectant','#3b8fd9'],
+ barrier:['修護與滋潤','Barrier & emollient','#c9853a'],
+ soothing:['舒緩鎮靜','Soothing','#4caf7d'],
+ antioxidant:['抗氧化','Antioxidant','#8e5bd6'],
+ brightening:['提亮淡斑','Brightening','#e0b020'],
+ exfoliant:['去角質','Exfoliant','#e0607e'],
+ oil:['控油與吸附','Oil control','#3fa7a7'],
+ acne:['抗痘','Acne care','#d9693b'],
+ antiaging:['抗老緊緻','Anti-aging','#b0487a'],
+ uv:['防曬','UV filter','#f2a33a'],
+ cleanser:['清潔','Cleanser','#6aa9d8'],
+ texture:['質地與乳化','Texture & emulsifier','#a58e74'],
+ preservative:['防腐','Preservative','#6f757d'],
+ stabilizer:['pH 與穩定','pH & stabilizer','#b7bcc3'],
+ fragrance:['香精香料','Fragrance','#e05050'],
+ colorant:['色料','Colorant','#c06cc4'],
+ unknown:['尚未辨識','Unknown','#9a948b']
+};
+var SUPPORT={base:1,stabilizer:1,preservative:1,texture:1,colorant:1,unknown:1};
+var TYPES=['化妝水 Toner','精華 Serum','安瓶 Ampoule','乳液 Lotion','乳霜 Cream','眼霜 Eye cream','防曬 Sunscreen','洗面乳 Cleanser','卸妝 Makeup remover','面膜 Mask','身體保養 Body','其他 Other'];
+
+/* [INCI, 中文, 類別, 功能, 注意事項, 別名(以 | 分隔)] */
+var RAW=[
+['Water','水','base','基底、溶劑','','Aqua|Water/Aqua/Eau|Aqua/Water/Eau|Aqua/Water|Purified Water'],
+['Methylpropanediol','甲基丙二醇','base','溶劑、保濕，幫助成分滲透',''],
+['Propanediol','1,3-丙二醇','base','溶劑、保濕',''],
+['Dipropylene Glycol','二丙二醇','base','溶劑、保濕',''],
+['Alcohol Denat.','變性酒精','base','溶劑、清爽速乾','含量高時可能乾燥、刺激','Alcohol|Ethanol|SD Alcohol 40-B'],
+['Isopropyl Alcohol','異丙醇','base','溶劑','可能乾燥、刺激'],
+['Glycerin','甘油','humectant','吸附水分、保濕',''],
+['Butylene Glycol','丁二醇','humectant','保濕、溶劑','少數敏感肌可能起疹或長閉口'],
+['Propylene Glycol','丙二醇','humectant','保濕、溶劑','少數人會過敏'],
+['1,2-Hexanediol','1,2-己二醇','humectant','保濕、輔助防腐',''],
+['Pentylene Glycol','戊二醇','humectant','保濕、輔助防腐',''],
+['Caprylyl Glycol','辛甘醇','humectant','保濕、輔助防腐',''],
+['Glycereth-26','甘油聚醚-26','humectant','保濕、讓膚感柔滑',''],
+['Sodium Hyaluronate','玻尿酸鈉','humectant','深層保濕',''],
+['Hyaluronic Acid','玻尿酸','humectant','保濕',''],
+['Hydrolyzed Hyaluronic Acid','水解玻尿酸','humectant','小分子保濕',''],
+['Sodium Acetylated Hyaluronate','乙醯化玻尿酸鈉','humectant','長效保濕',''],
+['Sodium Hyaluronate Crosspolymer','交聯玻尿酸鈉','humectant','長效保濕、形成保濕膜',''],
+['Panthenol','維他命原 B5','humectant','保濕、舒緩、修護',''],
+['Hydroxyethyl Urea','羥乙基脲','humectant','保濕，膚感不黏膩',''],
+['Urea','尿素','humectant','保濕、軟化角質','高濃度可能刺痛'],
+['Sodium PCA','吡咯烷酮羧酸鈉','humectant','天然保濕因子',''],
+['Betaine','甜菜鹼','humectant','溫和保濕',''],
+['Trehalose','海藻糖','humectant','保濕、抗乾燥',''],
+['Sorbitol','山梨醇','humectant','保濕',''],
+['Polyglutamic Acid','聚麩胺酸','humectant','保濕鎖水','Sodium Polyglutamate'],
+['Rice Amino Acids','米胺基酸','humectant','保濕、柔軟肌膚',''],
+['Sodium Lactate','乳酸鈉','humectant','保濕、調整 pH',''],
+['Tremella Fuciformis Extract','銀耳萃取','humectant','保濕','Tremella Fuciformis Polysaccharide|Tremella Fuciformis Sporocarp Extract'],
+['Hydrolyzed Collagen','水解膠原蛋白','humectant','保濕','Collagen|Soluble Collagen'],
+['Ceramide NP','神經醯胺 NP','barrier','修護皮膚屏障','','Ceramide 3'],
+['Ceramide AP','神經醯胺 AP','barrier','修護皮膚屏障','','Ceramide 6 II'],
+['Ceramide EOP','神經醯胺 EOP','barrier','修護皮膚屏障','','Ceramide 1'],
+['Ceramide NS','神經醯胺 NS','barrier','修護皮膚屏障',''],
+['Cholesterol','膽固醇','barrier','修護屏障、補充脂質',''],
+['Phytosphingosine','植物鞘胺醇','barrier','修護屏障、抗菌',''],
+['Squalane','角鯊烷','barrier','滋潤、不油膩',''],
+['Caprylic/Capric Triglyceride','辛酸/癸酸三酸甘油酯','barrier','柔潤、保濕',''],
+['Butyrospermum Parkii (Shea) Butter','乳油木果脂','barrier','滋潤、保護','','Shea Butter|Butyrospermum Parkii Butter'],
+['Simmondsia Chinensis (Jojoba) Seed Oil','荷荷芭油','barrier','滋潤、調理油脂','','Jojoba Oil'],
+['Dimethicone','聚二甲基矽氧烷（矽靈）','barrier','柔滑、形成保護膜',''],
+['Isopropyl Myristate','肉豆蔻酸異丙酯','barrier','柔潤、增加延展性','容易致粉刺'],
+['Ethylhexyl Palmitate','棕櫚酸乙基己酯','barrier','柔潤','可能致粉刺'],
+['Isononyl Isononanoate','異壬酸異壬酯','barrier','柔潤、清爽',''],
+['Cetyl Ethylhexanoate','乙基己酸鯨蠟酯','barrier','柔潤、增加延展性',''],
+['Mineral Oil','礦物油','barrier','封閉保濕','','Paraffinum Liquidum'],
+['Petrolatum','凡士林','barrier','封閉保濕、保護',''],
+['Lanolin','羊毛脂','barrier','滋潤','少數人會過敏'],
+['Snail Secretion Filtrate','蝸牛分泌物過濾物','barrier','修護、保濕',''],
+['Bifida Ferment Lysate','二裂酵母發酵產物溶胞物','barrier','修護、強化屏障',''],
+['Centella Asiatica Extract','積雪草萃取','soothing','舒緩、修護','','Centella Asiatica Leaf Extract|Centella Asiatica Leaf Water'],
+['Madecassoside','羥基積雪草苷','soothing','舒緩、修護',''],
+['Asiaticoside','積雪草苷','soothing','舒緩、修護',''],
+['Madecassic Acid','羥基積雪草酸','soothing','舒緩、修護',''],
+['Asiatic Acid','積雪草酸','soothing','舒緩、修護',''],
+['Dipotassium Glycyrrhizate','甘草酸二鉀','soothing','抗發炎、舒緩泛紅',''],
+['Allantoin','尿囊素','soothing','舒緩、修護',''],
+['Bisabolol','紅沒藥醇','soothing','舒緩、抗發炎','','Alpha-Bisabolol'],
+['Beta-Glucan','β-葡聚醣','soothing','舒緩、保濕',''],
+['Aloe Barbadensis Leaf Extract','蘆薈萃取','soothing','舒緩、保濕','','Aloe Barbadensis Leaf Juice|Aloe Barbadensis Leaf Water'],
+['Coptis Japonica Root Extract','黃連根萃取','soothing','抗菌、舒緩',''],
+['Ulmus Davidiana Root Extract','榆樹根萃取','soothing','舒緩、鎮靜',''],
+['Chamomilla Recutita (Matricaria) Flower Extract','洋甘菊萃取','soothing','舒緩','對菊科過敏者留意','Chamomile Extract'],
+['Calendula Officinalis Flower Extract','金盞花萃取','soothing','舒緩',''],
+['Avena Sativa (Oat) Kernel Extract','燕麥萃取','soothing','舒緩、止癢','','Avena Sativa Kernel Flour'],
+['Houttuynia Cordata Extract','魚腥草萃取','soothing','舒緩、抗痘',''],
+['Artemisia Vulgaris Extract','艾草萃取','soothing','舒緩','','Artemisia Princeps Leaf Extract'],
+['Hamamelis Virginiana (Witch Hazel) Water','金縷梅水','soothing','收斂、舒緩','部分配方含酒精，可能偏乾','Witch Hazel'],
+['Propolis Extract','蜂膠萃取','soothing','舒緩、抗菌','對蜂產品過敏者避免'],
+['Camellia Sinensis Leaf Extract','綠茶萃取','antioxidant','抗氧化、舒緩','','Green Tea Extract'],
+['Tocopherol','維他命 E','antioxidant','抗氧化、穩定配方','','Vitamin E'],
+['Tocopheryl Acetate','維他命 E 醋酸酯','antioxidant','抗氧化',''],
+['Ferulic Acid','阿魏酸','antioxidant','抗氧化，增強維他命 C、E',''],
+['Resveratrol','白藜蘆醇','antioxidant','抗氧化',''],
+['Ubiquinone','輔酶 Q10','antioxidant','抗氧化','','Coenzyme Q10'],
+['Amaranthus Caudatus Seed Extract','莧菜籽萃取','antioxidant','滋潤、抗氧化',''],
+['Ficus Carica (Fig) Fruit Extract','無花果萃取','antioxidant','保濕、抗氧化',''],
+['Theobroma Cacao (Cocoa) Seed Extract','可可籽萃取','antioxidant','抗氧化',''],
+['Panax Ginseng Root Extract','人參萃取','antiaging','抗氧化、緊緻',''],
+['Niacinamide','菸鹼醯胺（維他命 B3）','brightening','提亮、控油、修護屏障','初次使用少數人會泛紅刺癢'],
+['Ascorbic Acid','左旋維他命 C','brightening','抗氧化、提亮','pH 低，可能刺痛'],
+['Sodium Ascorbyl Phosphate','維他命 C 磷酸鈉','brightening','溫和提亮',''],
+['Magnesium Ascorbyl Phosphate','維他命 C 磷酸鎂','brightening','溫和提亮',''],
+['Ascorbyl Glucoside','維他命 C 葡萄糖苷','brightening','提亮',''],
+['3-O-Ethyl Ascorbic Acid','乙基維他命 C','brightening','提亮、抗氧化','','Ethyl Ascorbic Acid'],
+['Ascorbyl Tetraisopalmitate','脂溶性維他命 C','brightening','提亮、抗氧化','','Tetrahexyldecyl Ascorbate'],
+['Alpha-Arbutin','α-熊果素','brightening','淡斑',''],
+['Arbutin','熊果素','brightening','淡斑',''],
+['Tranexamic Acid','傳明酸','brightening','淡斑、改善泛紅',''],
+['Glutathione','穀胱甘肽','brightening','提亮',''],
+['Hexylresorcinol','己基間苯二酚','brightening','提亮',''],
+['Kojic Acid','麴酸','brightening','淡斑','可能刺激'],
+['Glycyrrhiza Glabra (Licorice) Root Extract','甘草根萃取','brightening','提亮、舒緩','','Licorice Root Extract'],
+['Oryza Sativa (Rice) Extract','米萃取','brightening','滋潤、提亮膚色','','Rice Extract|Oryza Sativa (Rice) Bran Extract|Rice Ferment Filtrate (Sake)'],
+['Galactomyces Ferment Filtrate','半乳糖酵母樣菌發酵產物濾液','brightening','提亮、保濕',''],
+['Saccharomyces Ferment Filtrate','酵母發酵產物濾液','brightening','提亮、保濕',''],
+['Salicylic Acid','水楊酸（BHA）','exfoliant','去角質、疏通毛孔','避免和其他酸類過度疊加'],
+['Betaine Salicylate','甜菜鹼水楊酸','exfoliant','溫和去角質',''],
+['Capryloyl Salicylic Acid','辛醯水楊酸（LHA）','exfoliant','溫和去角質',''],
+['Glycolic Acid','甘醇酸（AHA）','exfoliant','去角質、提亮','可能刺痛，白天要加強防曬'],
+['Lactic Acid','乳酸（AHA）','exfoliant','去角質、保濕','白天要加強防曬'],
+['Mandelic Acid','杏仁酸（AHA）','exfoliant','溫和去角質',''],
+['Gluconolactone','葡萄糖酸內酯（PHA）','exfoliant','溫和去角質、保濕',''],
+['Lactobionic Acid','乳糖酸（PHA）','exfoliant','溫和去角質、保濕',''],
+['Papain','木瓜酵素','exfoliant','酵素去角質',''],
+['Kaolin','高嶺土','oil','吸油、淨化毛孔',''],
+['Bentonite','膨潤土','oil','吸油','可能偏乾'],
+['Polymethyl Methacrylate','聚甲基丙烯酸甲酯','oil','粉末微粒，吸油、柔焦',''],
+['Aluminum Chlorohydrate','氯化羥鋁','oil','收斂、控油','可能讓皮膚偏乾'],
+['Microcrystalline Cellulose','微晶纖維素','oil','吸油粉末、調整質地',''],
+['Silica','二氧化矽','oil','吸油、柔焦',''],
+['Zinc PCA','吡咯烷酮羧酸鋅','oil','控油、抗菌',''],
+['Charcoal Powder','活性碳粉','oil','吸附髒污油脂',''],
+['Benzoyl Peroxide','過氧化苯甲醯','acne','殺菌抗痘','容易乾燥脫皮，會漂白衣物'],
+['Sulfur','硫磺','acne','抗痘、控油','可能乾燥'],
+['Azelaic Acid','杜鵑花酸','acne','抗痘、淡斑、改善泛紅','剛開始用可能刺癢'],
+['Melaleuca Alternifolia (Tea Tree) Leaf Oil','茶樹精油','acne','抗菌','精油成分，敏感肌可能刺激','Tea Tree Oil'],
+['Retinol','視黃醇（A 醇）','antiaging','抗老、促進更新','可能脫皮刺激；晚上用、白天防曬；孕期請先詢問醫師'],
+['Retinal','視黃醛（A 醛）','antiaging','抗老、促進更新','可能脫皮刺激；孕期請先詢問醫師','Retinaldehyde'],
+['Retinyl Palmitate','視黃醇棕櫚酸酯','antiaging','溫和 A 醇衍生物','孕期請先詢問醫師'],
+['Hydroxypinacolone Retinoate','視黃酸羥基頻哪酮酯（HPR）','antiaging','抗老，比 A 醇溫和','孕期請先詢問醫師'],
+['Bakuchiol','補骨脂酚','antiaging','植物性 A 醇替代成分',''],
+['Adenosine','腺苷','antiaging','抗皺',''],
+['Palmitoyl Tripeptide-1','棕櫚醯三胜肽-1','antiaging','胜肽，促進膠原蛋白',''],
+['Palmitoyl Tetrapeptide-7','棕櫚醯四胜肽-7','antiaging','胜肽，舒緩、抗老',''],
+['Palmitoyl Pentapeptide-4','棕櫚醯五胜肽-4','antiaging','胜肽，抗皺',''],
+['Acetyl Hexapeptide-8','乙醯六胜肽-8','antiaging','減少表情紋','','Acetyl Hexapeptide-3|Argireline'],
+['Copper Tripeptide-1','藍銅胜肽','antiaging','修護、抗老',''],
+['Zinc Oxide','氧化鋅','uv','物理防曬、舒緩',''],
+['Titanium Dioxide','二氧化鈦','uv','物理防曬',''],
+['Ethylhexyl Methoxycinnamate','甲氧基肉桂酸乙基己酯','uv','UVB 濾劑','','Octinoxate'],
+['Butyl Methoxydibenzoylmethane','阿伏苯宗','uv','UVA 濾劑','','Avobenzone'],
+['Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine','雙乙基己氧苯酚甲氧苯基三嗪','uv','廣譜 UV 濾劑','','Tinosorb S|Bemotrizinol'],
+['Diethylamino Hydroxybenzoyl Hexyl Benzoate','二乙氨羥苯甲醯基苯甲酸己酯','uv','UVA 濾劑','','Uvinul A Plus'],
+['Ethylhexyl Triazone','乙基己基三嗪酮','uv','UVB 濾劑',''],
+['Methylene Bis-Benzotriazolyl Tetramethylbutylphenol','亞甲基雙苯並三唑基四甲基丁基酚','uv','廣譜 UV 濾劑','','Tinosorb M'],
+['Drometrizole Trisiloxane','甲酚曲唑三矽氧烷','uv','UVA/UVB 濾劑','','Mexoryl XL'],
+['Terephthalylidene Dicamphor Sulfonic Acid','對苯二亞甲基二樟腦磺酸','uv','UVA 濾劑','','Mexoryl SX'],
+['Homosalate','胡莫柳酯','uv','UVB 濾劑',''],
+['Octocrylene','奧克立林','uv','UVB 濾劑','少數人會過敏'],
+['Ethylhexyl Salicylate','水楊酸乙基己酯','uv','UVB 濾劑','','Octisalate'],
+['Phenylbenzimidazole Sulfonic Acid','苯基苯並咪唑磺酸','uv','UVB 濾劑',''],
+['Sodium Lauryl Sulfate','月桂基硫酸鈉（SLS）','cleanser','起泡、清潔','清潔力強，可能乾燥刺激'],
+['Sodium Laureth Sulfate','月桂醇聚醚硫酸酯鈉（SLES）','cleanser','起泡、清潔','可能偏乾'],
+['Cocamidopropyl Betaine','椰油醯胺丙基甜菜鹼','cleanser','溫和清潔、起泡',''],
+['Sodium Cocoyl Isethionate','椰油醯羥乙磺酸鈉','cleanser','溫和清潔',''],
+['Sodium Cocoyl Glycinate','椰油醯甘胺酸鈉','cleanser','胺基酸系清潔',''],
+['Potassium Cocoyl Glycinate','椰油醯甘胺酸鉀','cleanser','胺基酸系清潔',''],
+['Sodium Lauroyl Sarcosinate','月桂醯肌胺酸鈉','cleanser','溫和清潔',''],
+['Decyl Glucoside','癸基葡萄糖苷','cleanser','溫和清潔',''],
+['Coco-Glucoside','椰油基葡萄糖苷','cleanser','溫和清潔',''],
+['Lauryl Glucoside','月桂基葡萄糖苷','cleanser','溫和清潔',''],
+['Hydrogenated Lecithin','氫化卵磷脂','texture','乳化，幫助成分穩定與滲透',''],
+['Lecithin','卵磷脂','texture','乳化、柔潤',''],
+['Cetearyl Alcohol','鯨蠟硬脂醇','texture','乳化、增稠（不是乾燥型酒精）',''],
+['Cetyl Alcohol','鯨蠟醇','texture','乳化、增稠（不是乾燥型酒精）',''],
+['Stearic Acid','硬脂酸','texture','乳化、增稠',''],
+['Glyceryl Stearate','甘油硬脂酸酯','texture','乳化',''],
+['PEG-100 Stearate','PEG-100 硬脂酸酯','texture','乳化',''],
+['Polysorbate 20','聚山梨醇酯-20','texture','乳化、增溶',''],
+['Polysorbate 60','聚山梨醇酯-60','texture','乳化',''],
+['Polysorbate 80','聚山梨醇酯-80','texture','乳化、增溶',''],
+['Cetearyl Olivate','鯨蠟硬脂醇橄欖油酸酯','texture','乳化',''],
+['Sorbitan Olivate','山梨醇酐橄欖油酸酯','texture','乳化',''],
+['Cyclopentasiloxane','環五矽氧烷','texture','柔滑膚感，會揮發',''],
+['Carbomer','卡波姆','texture','增稠、凝膠',''],
+['Xanthan Gum','三仙膠','texture','增稠',''],
+['Sodium Polyacrylate','聚丙烯酸鈉','texture','增稠',''],
+['Acrylates/C10-30 Alkyl Acrylate Crosspolymer','丙烯酸酯交聯聚合物','texture','增稠、穩定',''],
+['Ammonium Acryloyldimethyltaurate/VP Copolymer','丙烯醯二甲基牛磺酸銨/VP 共聚物','texture','增稠',''],
+['Hydroxyethylcellulose','羥乙基纖維素','texture','增稠',''],
+['Cellulose Gum','纖維素膠','texture','增稠',''],
+['Dextrin','糊精','texture','吸附、增稠、穩定質地',''],
+['Phenoxyethanol','苯氧乙醇','preservative','防腐',''],
+['Ethylhexylglycerin','乙基己基甘油','preservative','保濕、輔助防腐','少數人可能過敏，可先局部測試'],
+['Glyceryl Caprylate','辛酸甘油酯','preservative','乳化、輔助防腐',''],
+['Sodium Benzoate','苯甲酸鈉','preservative','防腐',''],
+['Potassium Sorbate','山梨酸鉀','preservative','防腐',''],
+['Chlorphenesin','氯苯甘醚','preservative','防腐',''],
+['Methylparaben','羥苯甲酯','preservative','防腐',''],
+['Propylparaben','羥苯丙酯','preservative','防腐',''],
+['Benzyl Alcohol','苯甲醇','preservative','防腐','少數人會過敏'],
+['Hydroxyacetophenone','羥苯乙酮','preservative','抗氧化、輔助防腐',''],
+['Sodium Dehydroacetate','脫氫醋酸鈉','preservative','防腐',''],
+['Dehydroacetic Acid','脫氫醋酸','preservative','防腐',''],
+['Caprylhydroxamic Acid','辛醯羥肟酸','preservative','防腐',''],
+['Methylisothiazolinone','甲基異噻唑啉酮','preservative','防腐','常見的致敏防腐劑'],
+['Citric Acid','檸檬酸','stabilizer','調整 pH 值',''],
+['Sodium Citrate','檸檬酸鈉','stabilizer','調整 pH 值',''],
+['Sodium Hydroxide','氫氧化鈉','stabilizer','調整 pH 值（配方中已中和）',''],
+['Potassium Hydroxide','氫氧化鉀','stabilizer','調整 pH 值（配方中已中和）',''],
+['Triethanolamine','三乙醇胺','stabilizer','調整 pH 值',''],
+['Tromethamine','胺丁三醇','stabilizer','調整 pH 值',''],
+['Arginine','精胺酸','stabilizer','調整 pH 值、保濕',''],
+['Disodium EDTA','乙二胺四乙酸二鈉','stabilizer','螯合劑，穩定配方','','EDTA|Tetrasodium EDTA'],
+['Trisodium Ethylenediamine Disuccinate','乙二胺二琥珀酸三鈉','stabilizer','螯合劑，穩定配方',''],
+['Tetrasodium Glutamate Diacetate','穀胺酸二乙酸四鈉','stabilizer','螯合劑，穩定配方',''],
+['Sodium Phytate','植酸鈉','stabilizer','螯合劑，穩定配方',''],
+['BHT','二丁基羥基甲苯','stabilizer','抗氧化，防止配方變質','','Butylated Hydroxytoluene'],
+['Fragrance','香精','fragrance','增添香味','常見的致敏來源','Parfum|Fragrance/Parfum|Parfum/Fragrance|Aroma|Perfume'],
+['Limonene','檸檬烯','fragrance','香料成分','已知致敏香料'],
+['Linalool','沉香醇','fragrance','香料成分','已知致敏香料'],
+['Citronellol','香茅醇','fragrance','香料成分','已知致敏香料'],
+['Geraniol','香葉醇','fragrance','香料成分','已知致敏香料'],
+['Citral','檸檬醛','fragrance','香料成分','已知致敏香料'],
+['Eugenol','丁香酚','fragrance','香料成分','已知致敏香料'],
+['Hexyl Cinnamal','己基肉桂醛','fragrance','香料成分','已知致敏香料'],
+['Benzyl Salicylate','水楊酸苄酯','fragrance','香料成分','已知致敏香料'],
+['Lavandula Angustifolia (Lavender) Oil','薰衣草精油','fragrance','香氣','精油成分，敏感肌可能刺激','Lavender Oil'],
+['Citrus Aurantium Dulcis (Orange) Peel Oil','甜橙精油','fragrance','香氣','精油成分，具光敏性','Orange Peel Oil'],
+['Mica','雲母','colorant','珠光、光澤',''],
+['CI 77891','二氧化鈦（色料）','colorant','白色色料',''],
+['CI 77491','氧化鐵（紅）','colorant','色料',''],
+['CI 77492','氧化鐵（黃）','colorant','色料',''],
+['CI 77499','氧化鐵（黑）','colorant','色料','','Iron Oxides']
+];
+
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
+function normNP(s){return norm(String(s||'').replace(/\([^)]*\)/g,' '));}
+var DICT={};
+RAW.forEach(function(r){
+ var e={inci:r[0],zh:r[1],cat:r[2],func:r[3],caution:r[4]||''};
+ [r[0]].concat(r[5]?r[5].split('|'):[]).forEach(function(k){
+  DICT[norm(k)]=e; var k2=normNP(k); if(!DICT[k2])DICT[k2]=e;
+ });
+});
+
+var S;
+try{S=JSON.parse(document.getElementById('state').textContent);}catch(e){S=null;}
+if(!S||typeof S!=='object')S={v:1,products:[],custom:{}};
+S.products=S.products||[];S.custom=S.custom||{};
+try{
+ var L=JSON.parse(localStorage.getItem(LS_KEY)||'null');
+ if(L&&L.products){
+  L.products.forEach(function(p){
+   var i=S.products.findIndex(function(q){return q.id===p.id;});
+   if(i<0){p.local=true;S.products.push(p);}
+   else if(p.local){S.products[i]=p;}
+  });
+  Object.keys(L.custom||{}).forEach(function(k){if(!S.custom[k])S.custom[k]=L.custom[k];});
+ }
+}catch(e){}
+
+function lookup(raw){
+ var a=norm(raw),b=normNP(raw),c=S.custom;
+ if(DICT[a])return DICT[a];
+ if(c[a])return c[a];
+ if(DICT[b])return DICT[b];
+ if(c[b])return c[b];
+ if(raw.indexOf('/')>-1){
+  var parts=raw.split('/');
+  for(var i=0;i<parts.length;i++){var p=normNP(parts[i]);if(DICT[p])return DICT[p];if(c[p])return c[p];}
+ }
+ return null;
+}
+
+function parseList(t){
+ t=String(t||'');
+ var m=t.match(/(ingredients?|全成分|成分|inhaltsstoffe|전성분)\s*[:：]/i);
+ if(m)t=t.slice(m.index+m[0].length);
+ return t.split(/,(?!\d)|\n|;|，|、|•|·/).map(function(s){
+  return s.replace(/\s+/g,' ').trim().replace(/[.。]+$/,'').replace(/^\*+|\*+$/g,'').trim();
+ }).filter(function(s){return s.length>0;});
+}
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function clean(s){return String(s==null?'':s).replace(/—/g,'，').trim();}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+var app=document.getElementById('app');
+var ART=null,SAMPLE=null,IMG=false;
+var view={sel:null,mode:'view',draft:null,preview:null,open:null,confirmDel:false,busy:''};
+
+(function initSel(){
+ var h=(location.hash||'').slice(1);
+ if(h&&S.products.some(function(p){return p.id===h;}))view.sel=h;
+ else if(S.products.length)view.sel=S.products[0].id;
+ else {view.mode='edit';view.draft=blankDraft();}
+})();
+function blankDraft(){return{brand:'',name:'',type:TYPES[0],note:'',text:''};}
+function current(){return S.products.find(function(p){return p.id===view.sel;})||null;}
+
+function analyze(ings){
+ return ings.map(function(raw,i){var e=lookup(raw);return{raw:raw,i:i,e:e,cat:e?e.cat:'unknown'};});
+}
+
+function statsHTML(items){
+ var known=items.filter(function(x){return x.e;}).length;
+ var warn=items.filter(function(x){return x.e&&x.e.caution;}).length;
+ var cnt={};items.forEach(function(x){if(!SUPPORT[x.cat])cnt[x.cat]=(cnt[x.cat]||0)+1;});
+ var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];}).slice(0,2).map(function(k){return CATS[k][0];});
+ return '<div class="stats">'+
+  '<div class="stat"><div class="k">成分總數</div><div class="v">'+items.length+'</div></div>'+
+  '<div class="stat"><div class="k">已辨識</div><div class="v">'+known+'<span style="font-size:14px;color:var(--mute);font-weight:400"> / '+items.length+'</span></div></div>'+
+  '<div class="stat"><div class="k">需要留意</div><div class="v">'+warn+'</div></div>'+
+  '<div class="stat"><div class="k">主打功效</div><div class="v sm">'+(top.length?esc(top.join('、')):'無')+'</div></div>'+
+ '</div>';
+}
+
+function stripHTML(items){
+ var segs=items.map(function(x){
+  var c=CATS[x.cat]||CATS.unknown;
+  var t=(x.i+1)+'. '+x.raw+(x.e?'｜'+x.e.zh+'｜'+c[0]:'｜尚未辨識');
+  return '<span class="seg'+(x.e?'':' unk')+'" data-act="row" data-i="'+x.i+'" title="'+esc(t)+'" style="background:'+c[2]+'"></span>';
+ }).join('');
+ var n=items.length,k=Math.min(5,n);
+ var top5=n>5?'<div class="top5"><span style="flex:'+k+'">前五名</span><span style="flex:'+(n-k)+';border-color:transparent"></span></div>':'';
+ return '<div class="strip-label"><span>← 含量高</span><span>成分地圖（點色塊看細節）</span><span>含量低 →</span></div>'+
+  '<div class="strip">'+segs+'</div>'+top5+
+  '<div class="strip-note">成分依含量由高到低排列。前五個成分通常佔配方的大部分；含量 1% 以下的成分，順序可以由品牌自由排列。</div>';
+}
+
+function barsHTML(items){
+ var g={};items.forEach(function(x){(g[x.cat]=g[x.cat]||[]).push(x);});
+ var keys=Object.keys(g).sort(function(a,b){if(a==='unknown')return 1;if(b==='unknown')return -1;return g[b].length-g[a].length;});
+ var max=Math.max.apply(null,keys.map(function(k){return g[k].length;}).concat([1]));
+ return '<section class="card"><h3>功效組成</h3>'+keys.map(function(k){
+  var c=CATS[k];
+  var names=g[k].map(function(x){return x.e?x.e.zh:x.raw;}).join('、');
+  return '<div class="bar-row"><div class="bar-lab"><i style="background:'+c[2]+'"></i>'+esc(c[0])+' <small>'+esc(c[1])+'</small></div>'+
+   '<div class="bar-track"><div class="bar-fill" style="width:'+(g[k].length/max*100)+'%;background:'+c[2]+'"></div></div>'+
+   '<div class="bar-n">'+g[k].length+'</div><div class="bar-items">'+esc(names)+'</div></div>';
+ }).join('')+'</section>';
+}
+
+function warnHTML(items){
+ var w=items.filter(function(x){return x.e&&x.e.caution;});
+ if(!w.length)return '<section class="card warn"><h3>⚠ 需要留意</h3><div style="font-size:14px">字典裡沒有特別需要留意的成分。新產品還是建議先在耳後或下巴局部試用。</div></section>';
+ return '<section class="card warn"><h3>⚠ 需要留意（'+w.length+'）</h3><ul>'+w.map(function(x){
+  return '<li><b>'+esc(x.raw)+'</b>（'+esc(x.e.zh)+'）：'+esc(x.e.caution)+'</li>';
+ }).join('')+'</ul></section>';
+}
+
+function unknownHTML(items,isDraft){
+ var u=items.filter(function(x){return !x.e;});
+ if(!u.length)return '';
+ var btn;
+ if(view.busy==='decode')btn='<button class="btn primary" disabled><span class="spin"></span> Claude 解碼中…</button>';
+ else if(SAMPLE)btn='<button class="btn primary" data-act="decode">✨ 請 Claude 解碼這 '+u.length+' 個成分</button>';
+ else btn='<span class="hint">在 claude.ai 開啟這個頁面時，可以請 Claude 自動補上說明。</span>';
+ return '<section class="card unkbox"><h3>還有 '+u.length+' 個成分不在字典裡</h3>'+
+  '<div class="hint" style="margin-bottom:12px">'+esc(u.map(function(x){return x.raw;}).join('、'))+'</div>'+btn+
+  '<div class="hint" style="margin-top:10px">解碼後的說明會加進你的字典，下次遇到同一個成分就會直接顯示。</div></section>';
+}
+
+function listHTML(items,pid){
+ var rows=items.map(function(x){
+  var c=CATS[x.cat]||CATS.unknown,e=x.e;
+  var open=view.open===x.i;
+  var more='';
+  if(open){
+   var key=normNP(x.raw);
+   var same=function(r){return normNP(r)===key||(e&&lookup(r)===e);};
+   var others=S.products.filter(function(q){return q.id!==pid&&(q.ingredients||[]).some(same);});
+   more='<div class="more">'+(others.length?'產品櫃裡也有這個成分：'+esc(others.map(function(q){return q.brand?q.brand+' '+q.name:q.name;}).join('、')):'產品櫃裡其他產品沒有這個成分。')+
+    (e&&e.ai?'<br>這個成分的說明是 Claude 補上的。':'')+(e?'':'<br>還沒有說明，可以用上方的按鈕請 Claude 解碼。')+'</div>';
+  }
+  return '<div class="it'+(open?' open':'')+'" data-act="row" data-i="'+x.i+'" id="r'+x.i+'">'+
+   '<div class="n">'+(x.i+1)+'</div>'+
+   '<div><div class="inci">'+esc(x.raw)+'</div><div class="zh">'+(e?esc(e.zh):'尚未辨識')+(e&&e.ai?'<span class="ai">AI</span>':'')+'</div></div>'+
+   '<div class="c3"><span class="chip'+(e?'':' unk')+'" style="--c:'+c[2]+'">'+esc(c[0])+'</span></div>'+
+   '<div class="c4 func">'+(e?esc(e.func):'<span style="color:var(--mute)">尚無資料</span>')+(e&&e.caution?'<span class="caut">⚠ '+esc(e.caution)+'</span>':'')+'</div>'+
+   more+'</div>';
+ }).join('');
+ return '<section class="card list"><h3>全成分功能表</h3>'+
+  '<div class="it head"><div>#</div><div>成分</div><div>類別</div><div>功能</div></div>'+rows+'</section>';
+}
+
+function analysisHTML(p,isDraft){
+ var items=analyze(p.ingredients||[]);
+ var head='<section class="card"><div class="hero-top"><div>'+
+  '<div class="brand">'+esc([p.brand,p.type].filter(Boolean).join(' · '))+(isDraft?' · 預覽中，尚未儲存':'')+'</div>'+
+  '<h2>'+esc(p.name||'未命名產品')+'</h2>'+(p.note?'<div class="note">📝 '+esc(p.note)+'</div>':'')+'</div>';
+ if(!isDraft){
+  head+='<div class="row">'+(view.confirmDel?
+   '<button class="btn danger" data-act="delyes">確定刪除？</button><button class="btn ghost" data-act="delno">取消</button>':
+   '<button class="btn" data-act="edit">編輯</button><button class="btn ghost" data-act="del">刪除</button>')+'</div>';
+ }
+ head+='</div>'+statsHTML(items)+stripHTML(items)+'</section>';
+ return head+barsHTML(items)+warnHTML(items)+unknownHTML(items,isDraft)+listHTML(items,isDraft?'__draft':p.id);
+}
+
+function editorHTML(){
+ var d=view.draft||blankDraft();
+ var photo='';
+ if(SAMPLE&&IMG){
+  photo=view.busy==='photo'?
+   '<div class="photo"><span class="btn" aria-disabled="true"><span class="spin"></span> 正在讀取照片…</span></div>':
+   '<div class="photo"><label class="btn">📷 從照片讀取成分<input type="file" accept="image/*" id="f-photo" hidden></label><span class="hint">拍包裝背面的成分表，韓文、德文也可以</span></div>';
+ }
+ return '<section class="card" id="editor"><h3>'+(d.id?'編輯產品':'新增產品')+'</h3>'+
+  '<div class="grid2"><label class="f">品牌<input id="f-brand" value="'+esc(d.brand)+'" placeholder="例如：Beauty of Joseon"></label>'+
+  '<label class="f">產品名稱<input id="f-name" value="'+esc(d.name)+'" placeholder="例如：Glow Replenishing Rice Milk"></label></div>'+
+  '<label class="f">類型<select id="f-type">'+TYPES.map(function(t){return '<option'+(t===d.type?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>'+
+  photo+
+  '<label class="f">全成分 Ingredients<textarea id="f-ing" rows="7" placeholder="把包裝或官網上的全成分貼在這裡，用逗號或換行分隔都可以。">'+esc(d.text)+'</textarea></label>'+
+  '<label class="f">我的使用心得（選填）<textarea id="f-note" rows="2" placeholder="例如：不會悶痘，適合早上用">'+esc(d.note)+'</textarea></label>'+
+  '<div class="row"><button class="btn" data-act="preview">預覽分析</button><button class="btn primary" data-act="save">儲存到產品櫃</button>'+
+  (S.products.length?'<button class="btn ghost" data-act="cancel">取消</button>':'')+'</div></section>';
+}
+
+function html(){
+ var out='<header class="top"><h1>保養品成分解碼器</h1><p class="sub">Skincare Ingredient Decoder · 貼上全成分，自動整理每個成分的功能</p></header>';
+ out+='<section class="card"><div class="shelf-h"><h2>我的產品櫃<span>'+S.products.length+'</span></h2>'+
+  '<button class="btn primary" data-act="new">＋ 新增產品</button></div>';
+ out+=S.products.length?'<div class="chips">'+S.products.map(function(p){
+  return '<button class="pchip'+(p.id===view.sel&&view.mode==='view'?' on':'')+'" data-act="open" data-id="'+esc(p.id)+'"><small>'+esc(p.brand||p.type||'')+'</small><b>'+esc(p.name||'未命名')+'</b></button>';
+ }).join('')+'</div>':'<div class="empty">還沒有產品，按右上角新增第一個。</div>';
+ out+='</section>';
+ if(view.mode==='edit'){
+  out+=editorHTML();
+  if(view.preview)out+=analysisHTML(view.preview,true);
+ } else {
+  var p=current();
+  if(p)out+=analysisHTML(p,false);
+ }
+ out+='<div class="foot">成分說明是一般性參考，不能取代皮膚科醫師的建議。品牌可能更新配方，請以包裝上的標示為準。<br>'+
+  (ART?'產品櫃會儲存在這個頁面裡，換裝置打開也看得到。':'產品櫃目前只會儲存在這個瀏覽器。')+'</div>';
+ return out;
+}
+
+function syncDraft(){
+ var b=document.getElementById('f-brand');if(!b||!view.draft)return;
+ view.draft.brand=b.value;
+ view.draft.name=document.getElementById('f-name').value;
+ view.draft.type=document.getElementById('f-type').value;
+ view.draft.text=document.getElementById('f-ing').value;
+ view.draft.note=document.getElementById('f-note').value;
+}
+
+function render(){
+ if(view.mode==='edit')syncDraft();
+ var ae=document.activeElement,fid=ae&&ae.id,ss=null,se=null;
+ try{ss=ae.selectionStart;se=ae.selectionEnd;}catch(e){}
+ app.innerHTML=html();
+ if(fid){var el=document.getElementById(fid);if(el&&el.focus){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se);}catch(e){}}}
+}
+
+var tt;
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(function(){t.className='';},2600);}
+
+function buildDoc(st){
+ var css=document.getElementById('css').textContent;
+ var main=document.getElementById('main').textContent;
+ var json=JSON.stringify(st).replace(/</g,'\\u003c');
+ return '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+TITLE+'</title>\n<style id="css">'+css+'</style>\n</head>\n<body>\n<div id="app"></div>\n<div id="toast"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="main">'+main+'<\/script>\n</body>\n</html>\n';
+}
+function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+function persist(){
+ if(ART){
+  S.products.forEach(function(p){delete p.local;});
+  var doc=buildDoc({v:1,products:S.products,custom:S.custom});
+  return ART.publish(doc).then(function(){toast('已儲存');try{localStorage.removeItem(LS_KEY);}catch(e){}}).catch(function(e){
+   if(e&&e.code==='conflict')return;
+   S.products.forEach(function(p){p.local=true;});
+   saveLocal();render();toast('無法寫入頁面，先暫存在這個瀏覽器');
+  });
+ }
+ S.products.forEach(function(p){p.local=true;});
+ toast(saveLocal()?'已儲存在這個瀏覽器':'無法儲存');
+ return Promise.resolve();
+}
+function setHash(id){try{if(location.hash!=='#'+id)location.hash=id;}catch(e){}}
+
+function decode(){
+ var isDraft=view.mode==='edit';
+ var p=isDraft?view.preview:current();if(!p||!SAMPLE)return;
+ var seen={},unk=[];
+ analyze(p.ingredients).forEach(function(x){if(!x.e&&!seen[normNP(x.raw)]){seen[normNP(x.raw)]=1;unk.push(x.raw);}});
+ if(!unk.length)return;
+ var keys=Object.keys(CATS).filter(function(k){return k!=='unknown';});
+ var prompt='You are a cosmetic chemist helping a skincare user in Taiwan. For each cosmetic ingredient (INCI name) below, in the same order, return JSON: {"items":[{"inci":string,"zh":string,"cat":string,"func":string,"caution":string}]}.\n'+
+  '- inci: the name exactly as given\n- zh: the common Traditional Chinese (Taiwan) name\n- cat: exactly one of: '+keys.join(', ')+' (pick the main role in skincare)\n'+
+  '- func: its main function in Traditional Chinese, at most 18 characters, e.g. "保濕、舒緩"\n'+
+  '- caution: a short Traditional Chinese note if it is a known irritant, allergen, comedogenic, photosensitizing or needs care in pregnancy; otherwise ""\n'+
+  'Never use the em dash character. Return only the JSON.\n\nIngredients:\n'+unk.map(function(u,i){return (i+1)+'. '+u;}).join('\n');
+ view.busy='decode';render();
+ SAMPLE.json(prompt,{modelTier:'default'}).then(function(res){
+  var arr=Array.isArray(res)?res:(res&&res.items)||[];
+  var n=0;
+  arr.forEach(function(r,i){
+   if(!r)return;
+   var cat=CATS[r.cat]&&r.cat!=='unknown'?r.cat:'unknown';
+   var e={inci:clean(r.inci||unk[i]),zh:clean(r.zh),cat:cat,func:clean(r.func),caution:clean(r.caution),ai:true};
+   if(!e.zh&&!e.func)return;
+   var src=unk[i]&&norm(unk[i])===norm(r.inci)?unk[i]:(r.inci||unk[i]);
+   if(!src)return;
+   S.custom[normNP(src)]=e;S.custom[norm(src)]=e;
+   if(unk[i]&&unk[i]!==src){S.custom[normNP(unk[i])]=e;}
+   n++;
+  });
+  view.busy='';render();
+  if(n){toast('已補上 '+n+' 個成分的說明');if(!isDraft)persist();}
+  else toast('Claude 沒有回傳可用的結果，請再試一次');
+ }).catch(function(e){
+  view.busy='';render();
+  toast(e&&e.code==='rate_limited'?'請求太頻繁，稍等一下再試':e&&e.code==='not_granted'?'沒有取得使用 Claude 的權限':'解碼失敗，請再試一次');
+ });
+}
+
+function readPhoto(file){
+ if(!SAMPLE)return;
+ syncDraft();view.busy='photo';render();
+ var prompt='This is a photo of a skincare or cosmetic product package. Find the full ingredient list (it may be titled Ingredients, INCI, 全成分, 成分, 전성분 or Inhaltsstoffe). '+
+  'Return JSON: {"brand":string,"name":string,"ingredients":[string]}. Give each ingredient as its standard English INCI name, in the exact order printed. '+
+  'If the list is printed only in Korean, Chinese, Japanese or another language, translate each item to its standard English INCI name. Use "" for brand or name if not visible. '+
+  'If you cannot find an ingredient list, return {"brand":"","name":"","ingredients":[]}. Return only the JSON.';
+ SAMPLE.json(prompt,{images:[file],modelTier:'default'}).then(function(res){
+  view.busy='';
+  var ings=(res&&Array.isArray(res.ingredients))?res.ingredients.map(clean).filter(Boolean):[];
+  if(!ings.length){render();toast('照片裡找不到成分表，換個角度再拍一次試試');return;}
+  var d=view.draft;
+  if(res.brand&&!d.brand)d.brand=clean(res.brand);
+  if(res.name&&!d.name)d.name=clean(res.name);
+  d.text=ings.join(', ');
+  view.preview={brand:d.brand,name:d.name,type:d.type,note:d.note,ingredients:ings};
+  var f=document.getElementById('f-ing');if(f)f.value=d.text;
+  var b=document.getElementById('f-brand');if(b)b.value=d.brand;
+  var nm=document.getElementById('f-name');if(nm)nm.value=d.name;
+  render();toast('讀到 '+ings.length+' 個成分，請核對後再儲存');
+ }).catch(function(e){
+  view.busy='';render();
+  toast(e&&e.code==='rate_limited'?'請求太頻繁，稍等一下再試':'讀取照片失敗，請改用貼上文字');
+ });
+}
+
+app.addEventListener('click',function(ev){
+ var t=ev.target.closest('[data-act]');if(!t)return;
+ var a=t.getAttribute('data-act');
+ if(a==='new'){view.mode='edit';view.draft=blankDraft();view.preview=null;view.open=null;render();var ed=document.getElementById('editor');if(ed)ed.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(a==='open'){view.mode='view';view.sel=t.getAttribute('data-id');view.open=null;view.confirmDel=false;view.preview=null;setHash(view.sel);render();return;}
+ if(a==='edit'){var p=current();if(!p)return;view.mode='edit';view.draft={id:p.id,brand:p.brand||'',name:p.name||'',type:p.type||TYPES[0],note:p.note||'',text:(p.ingredients||[]).join(', ')};view.preview=null;view.open=null;render();return;}
+ if(a==='del'){view.confirmDel=true;render();return;}
+ if(a==='delno'){view.confirmDel=false;render();return;}
+ if(a==='delyes'){
+  S.products=S.products.filter(function(p){return p.id!==view.sel;});
+  view.confirmDel=false;view.sel=S.products.length?S.products[0].id:null;
+  if(!view.sel){view.mode='edit';view.draft=blankDraft();}
+  if(view.sel)setHash(view.sel);
+  render();persist();return;
+ }
+ if(a==='cancel'){view.mode='view';view.preview=null;view.draft=null;if(!current()&&S.products.length)view.sel=S.products[0].id;render();return;}
+ if(a==='preview'||a==='save'){
+  syncDraft();var d=view.draft,ings=parseList(d.text);
+  if(!ings.length){toast('先貼上成分表');return;}
+  if(a==='preview'){
+   view.preview={brand:d.brand.trim(),name:d.name.trim(),type:d.type,note:d.note.trim(),ingredients:ings};view.open=null;render();
+   var pv=document.querySelectorAll('.card')[2];if(pv)pv.scrollIntoView({behavior:'smooth',block:'start'});return;
+  }
+  if(!d.name.trim()){toast('幫產品取個名字再儲存');var fn=document.getElementById('f-name');if(fn)fn.focus();return;}
+  var rec={id:d.id||('p-'+Date.now().toString(36)),brand:d.brand.trim(),name:d.name.trim(),type:d.type,date:today(),note:d.note.trim(),ingredients:ings};
+  var i=S.products.findIndex(function(p){return p.id===rec.id;});
+  if(i>=0){rec.date=S.products[i].date||rec.date;S.products[i]=rec;}else S.products.unshift(rec);
+  view.mode='view';view.sel=rec.id;view.draft=null;view.preview=null;view.open=null;setHash(rec.id);
+  render();window.scrollTo({top:0,behavior:'smooth'});persist();return;
+ }
+ if(a==='decode'){decode();return;}
+ if(a==='row'){
+  var n=+t.getAttribute('data-i');
+  view.open=view.open===n?null:n;render();
+  if(t.classList.contains('seg')){var r=document.getElementById('r'+n);if(r)r.scrollIntoView({behavior:'smooth',block:'center'});}
+  return;
+ }
+});
+app.addEventListener('change',function(ev){
+ if(ev.target.id==='f-photo'&&ev.target.files&&ev.target.files[0])readPhoto(ev.target.files[0]);
+});
+window.addEventListener('hashchange',function(){
+ var h=(location.hash||'').slice(1);
+ if(h&&h!==view.sel&&S.products.some(function(p){return p.id===h;})){view.sel=h;view.mode='view';view.open=null;render();}
+});
+
+render();
+
+if(window.claude&&typeof window.claude.use==='function'){
+ window.claude.use('artifact').then(function(a){ART=a||null;render();}).catch(function(){});
+ window.claude.use('sample').then(function(s){
+  SAMPLE=s||null;
+  if(s&&typeof s.limits==='function'){Promise.resolve(s.limits()).then(function(l){IMG=!!(l&&l.images);render();}).catch(function(){});}
+  render();
+ }).catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
