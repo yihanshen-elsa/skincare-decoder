@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>保養品成分解碼器</title>
+<title>Skincare Ingredient Decoder</title>
 <style id="css">
 :root{--bg:#f7f4ef;--card:#fff;--ink:#24211d;--mute:#7b746a;--line:#ebe5db;--soft:#f3eee6;--accent:#a8693f;--accent-ink:#fff;--warn:#fff6e8;--warn-line:#efcf98;--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(70,45,20,.06)}
 @media (prefers-color-scheme:dark){:root{--bg:#161412;--card:#201d1a;--ink:#efe9e1;--mute:#a69e93;--line:#34302a;--soft:#2a2622;--accent:#d49d72;--accent-ink:#1b1511;--warn:#2a2118;--warn-line:#6a5132;--shadow:none}}
@@ -103,260 +103,261 @@ label.f textarea{resize:vertical;line-height:1.5}
 <body>
 <div id="app"></div>
 <div id="toast"></div>
-<script type="application/json" id="state">{"v":1,"products":[{"id":"p-ricemilk","brand":"Beauty of Joseon","name":"Glow Replenishing Rice Milk","type":"化妝水 Toner","date":"2026-11-14","note":"","ingredients":["Water","Methylpropanediol","Propanediol","1,2-Hexanediol","Glycerin","Glycereth-26","Polymethyl Methacrylate","Oryza Sativa (Rice) Extract","Coptis Japonica Root Extract","Ulmus Davidiana Root Extract","Amaranthus Caudatus Seed Extract","Ficus Carica (Fig) Fruit Extract","Centella Asiatica Extract","Theobroma Cacao (Cocoa) Seed Extract","Hydrogenated Lecithin","Sodium Hyaluronate","Panthenol","Hydroxyethyl Urea","Aluminum Chlorohydrate","Butylene Glycol","Microcrystalline Cellulose","Sodium Citrate","Kaolin","Ethylhexylglycerin","Dipotassium Glycyrrhizate","Citric Acid","Dextrin","Ceramide NP","Tocopherol","Rice Amino Acids"]}],"custom":{}}</script>
+<script type="application/json" id="state">{"v":1,"products":[{"id":"p-ricemilk","brand":"Beauty of Joseon","name":"Glow Replenishing Rice Milk","type":"Toner","date":"2026-11-14","note":"","ingredients":["Water","Methylpropanediol","Propanediol","1,2-Hexanediol","Glycerin","Glycereth-26","Polymethyl Methacrylate","Oryza Sativa (Rice) Extract","Coptis Japonica Root Extract","Ulmus Davidiana Root Extract","Amaranthus Caudatus Seed Extract","Ficus Carica (Fig) Fruit Extract","Centella Asiatica Extract","Theobroma Cacao (Cocoa) Seed Extract","Hydrogenated Lecithin","Sodium Hyaluronate","Panthenol","Hydroxyethyl Urea","Aluminum Chlorohydrate","Butylene Glycol","Microcrystalline Cellulose","Sodium Citrate","Kaolin","Ethylhexylglycerin","Dipotassium Glycyrrhizate","Citric Acid","Dextrin","Ceramide NP","Tocopherol","Rice Amino Acids"]}],"custom":{}}</script>
 <script id="main">
 (function(){
 'use strict';
-var TITLE='保養品成分解碼器';
+var TITLE='Skincare Ingredient Decoder';
 var LS_KEY='skincare-decoder-v1';
+/* key: [label, color] */
 var CATS={
- base:['基底與溶劑','Base & solvent','#9aa3ad'],
- humectant:['保濕','Humectant','#3b8fd9'],
- barrier:['修護與滋潤','Barrier & emollient','#c9853a'],
- soothing:['舒緩鎮靜','Soothing','#4caf7d'],
- antioxidant:['抗氧化','Antioxidant','#8e5bd6'],
- brightening:['提亮淡斑','Brightening','#e0b020'],
- exfoliant:['去角質','Exfoliant','#e0607e'],
- oil:['控油與吸附','Oil control','#3fa7a7'],
- acne:['抗痘','Acne care','#d9693b'],
- antiaging:['抗老緊緻','Anti-aging','#b0487a'],
- uv:['防曬','UV filter','#f2a33a'],
- cleanser:['清潔','Cleanser','#6aa9d8'],
- texture:['質地與乳化','Texture & emulsifier','#a58e74'],
- preservative:['防腐','Preservative','#6f757d'],
- stabilizer:['pH 與穩定','pH & stabilizer','#b7bcc3'],
- fragrance:['香精香料','Fragrance','#e05050'],
- colorant:['色料','Colorant','#c06cc4'],
- unknown:['尚未辨識','Unknown','#9a948b']
+ base:['Base & solvent','#9aa3ad'],
+ humectant:['Humectant','#3b8fd9'],
+ barrier:['Barrier & emollient','#c9853a'],
+ soothing:['Soothing','#4caf7d'],
+ antioxidant:['Antioxidant','#8e5bd6'],
+ brightening:['Brightening','#e0b020'],
+ exfoliant:['Exfoliant','#e0607e'],
+ oil:['Oil control','#3fa7a7'],
+ acne:['Acne care','#d9693b'],
+ antiaging:['Anti-aging','#b0487a'],
+ uv:['UV filter','#f2a33a'],
+ cleanser:['Cleanser','#6aa9d8'],
+ texture:['Texture & emulsifier','#a58e74'],
+ preservative:['Preservative','#6f757d'],
+ stabilizer:['pH & stabilizer','#b7bcc3'],
+ fragrance:['Fragrance','#e05050'],
+ colorant:['Colorant','#c06cc4'],
+ unknown:['Unknown','#9a948b']
 };
 var SUPPORT={base:1,stabilizer:1,preservative:1,texture:1,colorant:1,unknown:1};
-var TYPES=['化妝水 Toner','精華 Serum','安瓶 Ampoule','乳液 Lotion','乳霜 Cream','眼霜 Eye cream','防曬 Sunscreen','洗面乳 Cleanser','卸妝 Makeup remover','面膜 Mask','身體保養 Body','其他 Other'];
+var TYPES=['Toner','Serum','Ampoule','Lotion','Cream','Eye cream','Sunscreen','Cleanser','Makeup remover','Mask','Body care','Other'];
 
-/* [INCI, 中文, 類別, 功能, 注意事項, 別名(以 | 分隔)] */
+/* [INCI, category, function, caution, aliases (separated by |)] */
 var RAW=[
-['Water','水','base','基底、溶劑','','Aqua|Water/Aqua/Eau|Aqua/Water/Eau|Aqua/Water|Purified Water'],
-['Methylpropanediol','甲基丙二醇','base','溶劑、保濕，幫助成分滲透',''],
-['Propanediol','1,3-丙二醇','base','溶劑、保濕',''],
-['Dipropylene Glycol','二丙二醇','base','溶劑、保濕',''],
-['Alcohol Denat.','變性酒精','base','溶劑、清爽速乾','含量高時可能乾燥、刺激','Alcohol|Ethanol|SD Alcohol 40-B'],
-['Isopropyl Alcohol','異丙醇','base','溶劑','可能乾燥、刺激'],
-['Glycerin','甘油','humectant','吸附水分、保濕',''],
-['Butylene Glycol','丁二醇','humectant','保濕、溶劑','少數敏感肌可能起疹或長閉口'],
-['Propylene Glycol','丙二醇','humectant','保濕、溶劑','少數人會過敏'],
-['1,2-Hexanediol','1,2-己二醇','humectant','保濕、輔助防腐',''],
-['Pentylene Glycol','戊二醇','humectant','保濕、輔助防腐',''],
-['Caprylyl Glycol','辛甘醇','humectant','保濕、輔助防腐',''],
-['Glycereth-26','甘油聚醚-26','humectant','保濕、讓膚感柔滑',''],
-['Sodium Hyaluronate','玻尿酸鈉','humectant','深層保濕',''],
-['Hyaluronic Acid','玻尿酸','humectant','保濕',''],
-['Hydrolyzed Hyaluronic Acid','水解玻尿酸','humectant','小分子保濕',''],
-['Sodium Acetylated Hyaluronate','乙醯化玻尿酸鈉','humectant','長效保濕',''],
-['Sodium Hyaluronate Crosspolymer','交聯玻尿酸鈉','humectant','長效保濕、形成保濕膜',''],
-['Panthenol','維他命原 B5','humectant','保濕、舒緩、修護',''],
-['Hydroxyethyl Urea','羥乙基脲','humectant','保濕，膚感不黏膩',''],
-['Urea','尿素','humectant','保濕、軟化角質','高濃度可能刺痛'],
-['Sodium PCA','吡咯烷酮羧酸鈉','humectant','天然保濕因子',''],
-['Betaine','甜菜鹼','humectant','溫和保濕',''],
-['Trehalose','海藻糖','humectant','保濕、抗乾燥',''],
-['Sorbitol','山梨醇','humectant','保濕',''],
-['Polyglutamic Acid','聚麩胺酸','humectant','保濕鎖水','','Sodium Polyglutamate'],
-['Rice Amino Acids','米胺基酸','humectant','保濕、柔軟肌膚',''],
-['Sodium Lactate','乳酸鈉','humectant','保濕、調整 pH',''],
-['Tremella Fuciformis Extract','銀耳萃取','humectant','保濕','','Tremella Fuciformis Polysaccharide|Tremella Fuciformis Sporocarp Extract'],
-['Hydrolyzed Collagen','水解膠原蛋白','humectant','保濕','','Collagen|Soluble Collagen'],
-['Ceramide NP','神經醯胺 NP','barrier','修護皮膚屏障','','Ceramide 3'],
-['Ceramide AP','神經醯胺 AP','barrier','修護皮膚屏障','','Ceramide 6 II'],
-['Ceramide EOP','神經醯胺 EOP','barrier','修護皮膚屏障','','Ceramide 1'],
-['Ceramide NS','神經醯胺 NS','barrier','修護皮膚屏障',''],
-['Cholesterol','膽固醇','barrier','修護屏障、補充脂質',''],
-['Phytosphingosine','植物鞘胺醇','barrier','修護屏障、抗菌',''],
-['Squalane','角鯊烷','barrier','滋潤、不油膩',''],
-['Caprylic/Capric Triglyceride','辛酸/癸酸三酸甘油酯','barrier','柔潤、保濕',''],
-['Butyrospermum Parkii (Shea) Butter','乳油木果脂','barrier','滋潤、保護','','Shea Butter|Butyrospermum Parkii Butter'],
-['Simmondsia Chinensis (Jojoba) Seed Oil','荷荷芭油','barrier','滋潤、調理油脂','','Jojoba Oil'],
-['Dimethicone','聚二甲基矽氧烷（矽靈）','barrier','柔滑、形成保護膜',''],
-['Isopropyl Myristate','肉豆蔻酸異丙酯','barrier','柔潤、增加延展性','容易致粉刺'],
-['Ethylhexyl Palmitate','棕櫚酸乙基己酯','barrier','柔潤','可能致粉刺'],
-['Isononyl Isononanoate','異壬酸異壬酯','barrier','柔潤、清爽',''],
-['Cetyl Ethylhexanoate','乙基己酸鯨蠟酯','barrier','柔潤、增加延展性',''],
-['Mineral Oil','礦物油','barrier','封閉保濕','','Paraffinum Liquidum'],
-['Petrolatum','凡士林','barrier','封閉保濕、保護',''],
-['Lanolin','羊毛脂','barrier','滋潤','少數人會過敏'],
-['Snail Secretion Filtrate','蝸牛分泌物過濾物','barrier','修護、保濕',''],
-['Bifida Ferment Lysate','二裂酵母發酵產物溶胞物','barrier','修護、強化屏障',''],
-['Centella Asiatica Extract','積雪草萃取','soothing','舒緩、修護','','Centella Asiatica Leaf Extract|Centella Asiatica Leaf Water'],
-['Madecassoside','羥基積雪草苷','soothing','舒緩、修護',''],
-['Asiaticoside','積雪草苷','soothing','舒緩、修護',''],
-['Madecassic Acid','羥基積雪草酸','soothing','舒緩、修護',''],
-['Asiatic Acid','積雪草酸','soothing','舒緩、修護',''],
-['Dipotassium Glycyrrhizate','甘草酸二鉀','soothing','抗發炎、舒緩泛紅',''],
-['Allantoin','尿囊素','soothing','舒緩、修護',''],
-['Bisabolol','紅沒藥醇','soothing','舒緩、抗發炎','','Alpha-Bisabolol'],
-['Beta-Glucan','β-葡聚醣','soothing','舒緩、保濕',''],
-['Aloe Barbadensis Leaf Extract','蘆薈萃取','soothing','舒緩、保濕','','Aloe Barbadensis Leaf Juice|Aloe Barbadensis Leaf Water'],
-['Coptis Japonica Root Extract','黃連根萃取','soothing','抗菌、舒緩',''],
-['Ulmus Davidiana Root Extract','榆樹根萃取','soothing','舒緩、鎮靜',''],
-['Chamomilla Recutita (Matricaria) Flower Extract','洋甘菊萃取','soothing','舒緩','對菊科過敏者留意','Chamomile Extract'],
-['Calendula Officinalis Flower Extract','金盞花萃取','soothing','舒緩',''],
-['Avena Sativa (Oat) Kernel Extract','燕麥萃取','soothing','舒緩、止癢','','Avena Sativa Kernel Flour'],
-['Houttuynia Cordata Extract','魚腥草萃取','soothing','舒緩、抗痘',''],
-['Artemisia Vulgaris Extract','艾草萃取','soothing','舒緩','','Artemisia Princeps Leaf Extract'],
-['Hamamelis Virginiana (Witch Hazel) Water','金縷梅水','soothing','收斂、舒緩','部分配方含酒精，可能偏乾','Witch Hazel'],
-['Propolis Extract','蜂膠萃取','soothing','舒緩、抗菌','對蜂產品過敏者避免'],
-['Camellia Sinensis Leaf Extract','綠茶萃取','antioxidant','抗氧化、舒緩','','Green Tea Extract'],
-['Tocopherol','維他命 E','antioxidant','抗氧化、穩定配方','','Vitamin E'],
-['Tocopheryl Acetate','維他命 E 醋酸酯','antioxidant','抗氧化',''],
-['Ferulic Acid','阿魏酸','antioxidant','抗氧化，增強維他命 C、E',''],
-['Resveratrol','白藜蘆醇','antioxidant','抗氧化',''],
-['Ubiquinone','輔酶 Q10','antioxidant','抗氧化','','Coenzyme Q10'],
-['Amaranthus Caudatus Seed Extract','莧菜籽萃取','antioxidant','滋潤、抗氧化',''],
-['Ficus Carica (Fig) Fruit Extract','無花果萃取','antioxidant','保濕、抗氧化',''],
-['Theobroma Cacao (Cocoa) Seed Extract','可可籽萃取','antioxidant','抗氧化',''],
-['Panax Ginseng Root Extract','人參萃取','antiaging','抗氧化、緊緻',''],
-['Niacinamide','菸鹼醯胺（維他命 B3）','brightening','提亮、控油、修護屏障','初次使用少數人會泛紅刺癢'],
-['Ascorbic Acid','左旋維他命 C','brightening','抗氧化、提亮','pH 低，可能刺痛'],
-['Sodium Ascorbyl Phosphate','維他命 C 磷酸鈉','brightening','溫和提亮',''],
-['Magnesium Ascorbyl Phosphate','維他命 C 磷酸鎂','brightening','溫和提亮',''],
-['Ascorbyl Glucoside','維他命 C 葡萄糖苷','brightening','提亮',''],
-['3-O-Ethyl Ascorbic Acid','乙基維他命 C','brightening','提亮、抗氧化','','Ethyl Ascorbic Acid'],
-['Ascorbyl Tetraisopalmitate','脂溶性維他命 C','brightening','提亮、抗氧化','','Tetrahexyldecyl Ascorbate'],
-['Alpha-Arbutin','α-熊果素','brightening','淡斑',''],
-['Arbutin','熊果素','brightening','淡斑',''],
-['Tranexamic Acid','傳明酸','brightening','淡斑、改善泛紅',''],
-['Glutathione','穀胱甘肽','brightening','提亮',''],
-['Hexylresorcinol','己基間苯二酚','brightening','提亮',''],
-['Kojic Acid','麴酸','brightening','淡斑','可能刺激'],
-['Glycyrrhiza Glabra (Licorice) Root Extract','甘草根萃取','brightening','提亮、舒緩','','Licorice Root Extract'],
-['Oryza Sativa (Rice) Extract','米萃取','brightening','滋潤、提亮膚色','','Rice Extract|Oryza Sativa (Rice) Bran Extract|Rice Ferment Filtrate (Sake)'],
-['Galactomyces Ferment Filtrate','半乳糖酵母樣菌發酵產物濾液','brightening','提亮、保濕',''],
-['Saccharomyces Ferment Filtrate','酵母發酵產物濾液','brightening','提亮、保濕',''],
-['Salicylic Acid','水楊酸（BHA）','exfoliant','去角質、疏通毛孔','避免和其他酸類過度疊加'],
-['Betaine Salicylate','甜菜鹼水楊酸','exfoliant','溫和去角質',''],
-['Capryloyl Salicylic Acid','辛醯水楊酸（LHA）','exfoliant','溫和去角質',''],
-['Glycolic Acid','甘醇酸（AHA）','exfoliant','去角質、提亮','可能刺痛，白天要加強防曬'],
-['Lactic Acid','乳酸（AHA）','exfoliant','去角質、保濕','白天要加強防曬'],
-['Mandelic Acid','杏仁酸（AHA）','exfoliant','溫和去角質',''],
-['Gluconolactone','葡萄糖酸內酯（PHA）','exfoliant','溫和去角質、保濕',''],
-['Lactobionic Acid','乳糖酸（PHA）','exfoliant','溫和去角質、保濕',''],
-['Papain','木瓜酵素','exfoliant','酵素去角質',''],
-['Kaolin','高嶺土','oil','吸油、淨化毛孔',''],
-['Bentonite','膨潤土','oil','吸油','可能偏乾'],
-['Polymethyl Methacrylate','聚甲基丙烯酸甲酯','oil','粉末微粒，吸油、柔焦',''],
-['Aluminum Chlorohydrate','氯化羥鋁','oil','收斂、控油','可能讓皮膚偏乾'],
-['Microcrystalline Cellulose','微晶纖維素','oil','吸油粉末、調整質地',''],
-['Silica','二氧化矽','oil','吸油、柔焦',''],
-['Zinc PCA','吡咯烷酮羧酸鋅','oil','控油、抗菌',''],
-['Charcoal Powder','活性碳粉','oil','吸附髒污油脂',''],
-['Benzoyl Peroxide','過氧化苯甲醯','acne','殺菌抗痘','容易乾燥脫皮，會漂白衣物'],
-['Sulfur','硫磺','acne','抗痘、控油','可能乾燥'],
-['Azelaic Acid','杜鵑花酸','acne','抗痘、淡斑、改善泛紅','剛開始用可能刺癢'],
-['Melaleuca Alternifolia (Tea Tree) Leaf Oil','茶樹精油','acne','抗菌','精油成分，敏感肌可能刺激','Tea Tree Oil'],
-['Retinol','視黃醇（A 醇）','antiaging','抗老、促進更新','可能脫皮刺激；晚上用、白天防曬；孕期請先詢問醫師'],
-['Retinal','視黃醛（A 醛）','antiaging','抗老、促進更新','可能脫皮刺激；孕期請先詢問醫師','Retinaldehyde'],
-['Retinyl Palmitate','視黃醇棕櫚酸酯','antiaging','溫和 A 醇衍生物','孕期請先詢問醫師'],
-['Hydroxypinacolone Retinoate','視黃酸羥基頻哪酮酯（HPR）','antiaging','抗老，比 A 醇溫和','孕期請先詢問醫師'],
-['Bakuchiol','補骨脂酚','antiaging','植物性 A 醇替代成分',''],
-['Adenosine','腺苷','antiaging','抗皺',''],
-['Palmitoyl Tripeptide-1','棕櫚醯三胜肽-1','antiaging','胜肽，促進膠原蛋白',''],
-['Palmitoyl Tetrapeptide-7','棕櫚醯四胜肽-7','antiaging','胜肽，舒緩、抗老',''],
-['Palmitoyl Pentapeptide-4','棕櫚醯五胜肽-4','antiaging','胜肽，抗皺',''],
-['Acetyl Hexapeptide-8','乙醯六胜肽-8','antiaging','減少表情紋','','Acetyl Hexapeptide-3|Argireline'],
-['Copper Tripeptide-1','藍銅胜肽','antiaging','修護、抗老',''],
-['Zinc Oxide','氧化鋅','uv','物理防曬、舒緩',''],
-['Titanium Dioxide','二氧化鈦','uv','物理防曬',''],
-['Ethylhexyl Methoxycinnamate','甲氧基肉桂酸乙基己酯','uv','UVB 濾劑','','Octinoxate'],
-['Butyl Methoxydibenzoylmethane','阿伏苯宗','uv','UVA 濾劑','','Avobenzone'],
-['Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine','雙乙基己氧苯酚甲氧苯基三嗪','uv','廣譜 UV 濾劑','','Tinosorb S|Bemotrizinol'],
-['Diethylamino Hydroxybenzoyl Hexyl Benzoate','二乙氨羥苯甲醯基苯甲酸己酯','uv','UVA 濾劑','','Uvinul A Plus'],
-['Ethylhexyl Triazone','乙基己基三嗪酮','uv','UVB 濾劑',''],
-['Methylene Bis-Benzotriazolyl Tetramethylbutylphenol','亞甲基雙苯並三唑基四甲基丁基酚','uv','廣譜 UV 濾劑','','Tinosorb M'],
-['Drometrizole Trisiloxane','甲酚曲唑三矽氧烷','uv','UVA/UVB 濾劑','','Mexoryl XL'],
-['Terephthalylidene Dicamphor Sulfonic Acid','對苯二亞甲基二樟腦磺酸','uv','UVA 濾劑','','Mexoryl SX'],
-['Homosalate','胡莫柳酯','uv','UVB 濾劑',''],
-['Octocrylene','奧克立林','uv','UVB 濾劑','少數人會過敏'],
-['Ethylhexyl Salicylate','水楊酸乙基己酯','uv','UVB 濾劑','','Octisalate'],
-['Phenylbenzimidazole Sulfonic Acid','苯基苯並咪唑磺酸','uv','UVB 濾劑',''],
-['Sodium Lauryl Sulfate','月桂基硫酸鈉（SLS）','cleanser','起泡、清潔','清潔力強，可能乾燥刺激'],
-['Sodium Laureth Sulfate','月桂醇聚醚硫酸酯鈉（SLES）','cleanser','起泡、清潔','可能偏乾'],
-['Cocamidopropyl Betaine','椰油醯胺丙基甜菜鹼','cleanser','溫和清潔、起泡',''],
-['Sodium Cocoyl Isethionate','椰油醯羥乙磺酸鈉','cleanser','溫和清潔',''],
-['Sodium Cocoyl Glycinate','椰油醯甘胺酸鈉','cleanser','胺基酸系清潔',''],
-['Potassium Cocoyl Glycinate','椰油醯甘胺酸鉀','cleanser','胺基酸系清潔',''],
-['Sodium Lauroyl Sarcosinate','月桂醯肌胺酸鈉','cleanser','溫和清潔',''],
-['Decyl Glucoside','癸基葡萄糖苷','cleanser','溫和清潔',''],
-['Coco-Glucoside','椰油基葡萄糖苷','cleanser','溫和清潔',''],
-['Lauryl Glucoside','月桂基葡萄糖苷','cleanser','溫和清潔',''],
-['Hydrogenated Lecithin','氫化卵磷脂','texture','乳化，幫助成分穩定與滲透',''],
-['Lecithin','卵磷脂','texture','乳化、柔潤',''],
-['Cetearyl Alcohol','鯨蠟硬脂醇','texture','乳化、增稠（不是乾燥型酒精）',''],
-['Cetyl Alcohol','鯨蠟醇','texture','乳化、增稠（不是乾燥型酒精）',''],
-['Stearic Acid','硬脂酸','texture','乳化、增稠',''],
-['Glyceryl Stearate','甘油硬脂酸酯','texture','乳化',''],
-['PEG-100 Stearate','PEG-100 硬脂酸酯','texture','乳化',''],
-['Polysorbate 20','聚山梨醇酯-20','texture','乳化、增溶',''],
-['Polysorbate 60','聚山梨醇酯-60','texture','乳化',''],
-['Polysorbate 80','聚山梨醇酯-80','texture','乳化、增溶',''],
-['Cetearyl Olivate','鯨蠟硬脂醇橄欖油酸酯','texture','乳化',''],
-['Sorbitan Olivate','山梨醇酐橄欖油酸酯','texture','乳化',''],
-['Cyclopentasiloxane','環五矽氧烷','texture','柔滑膚感，會揮發',''],
-['Carbomer','卡波姆','texture','增稠、凝膠',''],
-['Xanthan Gum','三仙膠','texture','增稠',''],
-['Sodium Polyacrylate','聚丙烯酸鈉','texture','增稠',''],
-['Acrylates/C10-30 Alkyl Acrylate Crosspolymer','丙烯酸酯交聯聚合物','texture','增稠、穩定',''],
-['Ammonium Acryloyldimethyltaurate/VP Copolymer','丙烯醯二甲基牛磺酸銨/VP 共聚物','texture','增稠',''],
-['Hydroxyethylcellulose','羥乙基纖維素','texture','增稠',''],
-['Cellulose Gum','纖維素膠','texture','增稠',''],
-['Dextrin','糊精','texture','吸附、增稠、穩定質地',''],
-['Phenoxyethanol','苯氧乙醇','preservative','防腐',''],
-['Ethylhexylglycerin','乙基己基甘油','preservative','保濕、輔助防腐','少數人可能過敏，可先局部測試'],
-['Glyceryl Caprylate','辛酸甘油酯','preservative','乳化、輔助防腐',''],
-['Sodium Benzoate','苯甲酸鈉','preservative','防腐',''],
-['Potassium Sorbate','山梨酸鉀','preservative','防腐',''],
-['Chlorphenesin','氯苯甘醚','preservative','防腐',''],
-['Methylparaben','羥苯甲酯','preservative','防腐',''],
-['Propylparaben','羥苯丙酯','preservative','防腐',''],
-['Benzyl Alcohol','苯甲醇','preservative','防腐','少數人會過敏'],
-['Hydroxyacetophenone','羥苯乙酮','preservative','抗氧化、輔助防腐',''],
-['Sodium Dehydroacetate','脫氫醋酸鈉','preservative','防腐',''],
-['Dehydroacetic Acid','脫氫醋酸','preservative','防腐',''],
-['Caprylhydroxamic Acid','辛醯羥肟酸','preservative','防腐',''],
-['Methylisothiazolinone','甲基異噻唑啉酮','preservative','防腐','常見的致敏防腐劑'],
-['Citric Acid','檸檬酸','stabilizer','調整 pH 值',''],
-['Sodium Citrate','檸檬酸鈉','stabilizer','調整 pH 值',''],
-['Sodium Hydroxide','氫氧化鈉','stabilizer','調整 pH 值（配方中已中和）',''],
-['Potassium Hydroxide','氫氧化鉀','stabilizer','調整 pH 值（配方中已中和）',''],
-['Triethanolamine','三乙醇胺','stabilizer','調整 pH 值',''],
-['Tromethamine','胺丁三醇','stabilizer','調整 pH 值',''],
-['Arginine','精胺酸','stabilizer','調整 pH 值、保濕',''],
-['Disodium EDTA','乙二胺四乙酸二鈉','stabilizer','螯合劑，穩定配方','','EDTA|Tetrasodium EDTA'],
-['Trisodium Ethylenediamine Disuccinate','乙二胺二琥珀酸三鈉','stabilizer','螯合劑，穩定配方',''],
-['Tetrasodium Glutamate Diacetate','穀胺酸二乙酸四鈉','stabilizer','螯合劑，穩定配方',''],
-['Sodium Phytate','植酸鈉','stabilizer','螯合劑，穩定配方',''],
-['BHT','二丁基羥基甲苯','stabilizer','抗氧化，防止配方變質','','Butylated Hydroxytoluene'],
-['Fragrance','香精','fragrance','增添香味','常見的致敏來源','Parfum|Fragrance/Parfum|Parfum/Fragrance|Aroma|Perfume'],
-['Limonene','檸檬烯','fragrance','香料成分','已知致敏香料'],
-['Linalool','沉香醇','fragrance','香料成分','已知致敏香料'],
-['Citronellol','香茅醇','fragrance','香料成分','已知致敏香料'],
-['Geraniol','香葉醇','fragrance','香料成分','已知致敏香料'],
-['Citral','檸檬醛','fragrance','香料成分','已知致敏香料'],
-['Eugenol','丁香酚','fragrance','香料成分','已知致敏香料'],
-['Hexyl Cinnamal','己基肉桂醛','fragrance','香料成分','已知致敏香料'],
-['Benzyl Salicylate','水楊酸苄酯','fragrance','香料成分','已知致敏香料'],
-['Lavandula Angustifolia (Lavender) Oil','薰衣草精油','fragrance','香氣','精油成分，敏感肌可能刺激','Lavender Oil'],
-['Citrus Aurantium Dulcis (Orange) Peel Oil','甜橙精油','fragrance','香氣','精油成分，具光敏性','Orange Peel Oil'],
-['Mica','雲母','colorant','珠光、光澤',''],
-['CI 77891','二氧化鈦（色料）','colorant','白色色料',''],
-['CI 77491','氧化鐵（紅）','colorant','色料',''],
-['CI 77492','氧化鐵（黃）','colorant','色料',''],
-['CI 77499','氧化鐵（黑）','colorant','色料','','Iron Oxides']
+['Water','base','Base, solvent','','Aqua|Water/Aqua/Eau|Aqua/Water/Eau|Aqua/Water|Purified Water'],
+['Methylpropanediol','base','Solvent, hydration, helps penetration',''],
+['Propanediol','base','Solvent, hydration',''],
+['Dipropylene Glycol','base','Solvent, hydration',''],
+['Alcohol Denat.','base','Solvent, quick-drying feel','Can be drying or irritating in high amounts','Alcohol|Ethanol|SD Alcohol 40-B'],
+['Isopropyl Alcohol','base','Solvent','Can be drying or irritating'],
+['Glycerin','humectant','Draws in water, hydrates',''],
+['Butylene Glycol','humectant','Hydration, solvent','May cause bumps or clogged pores in some sensitive skin'],
+['Propylene Glycol','humectant','Hydration, solvent','A few people are allergic'],
+['1,2-Hexanediol','humectant','Hydration, preservative booster',''],
+['Pentylene Glycol','humectant','Hydration, preservative booster',''],
+['Caprylyl Glycol','humectant','Hydration, preservative booster',''],
+['Glycereth-26','humectant','Hydration, silky feel',''],
+['Sodium Hyaluronate','humectant','Deep hydration',''],
+['Hyaluronic Acid','humectant','Hydration',''],
+['Hydrolyzed Hyaluronic Acid','humectant','Low-molecular-weight hydration',''],
+['Sodium Acetylated Hyaluronate','humectant','Long-lasting hydration',''],
+['Sodium Hyaluronate Crosspolymer','humectant','Long-lasting hydration, moisture film',''],
+['Panthenol','humectant','Hydrates, soothes, repairs',''],
+['Hydroxyethyl Urea','humectant','Hydration without stickiness',''],
+['Urea','humectant','Hydrates, softens rough skin','May sting at high concentrations'],
+['Sodium PCA','humectant','Natural moisturizing factor',''],
+['Betaine','humectant','Gentle hydration',''],
+['Trehalose','humectant','Hydration, protects against dryness',''],
+['Sorbitol','humectant','Hydration',''],
+['Polyglutamic Acid','humectant','Hydrates, locks in moisture','','Sodium Polyglutamate'],
+['Rice Amino Acids','humectant','Hydrates, softens skin',''],
+['Sodium Lactate','humectant','Hydration, adjusts pH',''],
+['Tremella Fuciformis Extract','humectant','Hydration','','Tremella Fuciformis Polysaccharide|Tremella Fuciformis Sporocarp Extract'],
+['Hydrolyzed Collagen','humectant','Hydration','','Collagen|Soluble Collagen'],
+['Ceramide NP','barrier','Repairs skin barrier','','Ceramide 3'],
+['Ceramide AP','barrier','Repairs skin barrier','','Ceramide 6 II'],
+['Ceramide EOP','barrier','Repairs skin barrier','','Ceramide 1'],
+['Ceramide NS','barrier','Repairs skin barrier',''],
+['Cholesterol','barrier','Repairs barrier, replenishes lipids',''],
+['Phytosphingosine','barrier','Repairs barrier, antibacterial',''],
+['Squalane','barrier','Moisturizes without greasiness',''],
+['Caprylic/Capric Triglyceride','barrier','Softens, moisturizes',''],
+['Butyrospermum Parkii (Shea) Butter','barrier','Nourishes, protects','','Shea Butter|Butyrospermum Parkii Butter'],
+['Simmondsia Chinensis (Jojoba) Seed Oil','barrier','Nourishes, balances oil','','Jojoba Oil'],
+['Dimethicone','barrier','Silky feel, protective film',''],
+['Isopropyl Myristate','barrier','Softens, improves spreadability','Highly comedogenic'],
+['Ethylhexyl Palmitate','barrier','Softens','May clog pores'],
+['Isononyl Isononanoate','barrier','Softens, lightweight feel',''],
+['Cetyl Ethylhexanoate','barrier','Softens, improves spreadability',''],
+['Mineral Oil','barrier','Occlusive moisturizer','','Paraffinum Liquidum'],
+['Petrolatum','barrier','Occlusive moisturizer, protects',''],
+['Lanolin','barrier','Nourishes','A few people are allergic'],
+['Snail Secretion Filtrate','barrier','Repairs, hydrates',''],
+['Bifida Ferment Lysate','barrier','Repairs, strengthens barrier',''],
+['Centella Asiatica Extract','soothing','Soothes, repairs','','Centella Asiatica Leaf Extract|Centella Asiatica Leaf Water'],
+['Madecassoside','soothing','Soothes, repairs',''],
+['Asiaticoside','soothing','Soothes, repairs',''],
+['Madecassic Acid','soothing','Soothes, repairs',''],
+['Asiatic Acid','soothing','Soothes, repairs',''],
+['Dipotassium Glycyrrhizate','soothing','Anti-inflammatory, calms redness',''],
+['Allantoin','soothing','Soothes, repairs',''],
+['Bisabolol','soothing','Soothes, anti-inflammatory','','Alpha-Bisabolol'],
+['Beta-Glucan','soothing','Soothes, hydrates',''],
+['Aloe Barbadensis Leaf Extract','soothing','Soothes, hydrates','','Aloe Barbadensis Leaf Juice|Aloe Barbadensis Leaf Water'],
+['Coptis Japonica Root Extract','soothing','Antibacterial, soothing',''],
+['Ulmus Davidiana Root Extract','soothing','Soothes, calms',''],
+['Chamomilla Recutita (Matricaria) Flower Extract','soothing','Soothes','Caution if allergic to the daisy family','Chamomile Extract'],
+['Calendula Officinalis Flower Extract','soothing','Soothes',''],
+['Avena Sativa (Oat) Kernel Extract','soothing','Soothes, relieves itching','','Avena Sativa Kernel Flour'],
+['Houttuynia Cordata Extract','soothing','Soothes, helps with acne',''],
+['Artemisia Vulgaris Extract','soothing','Soothes','','Artemisia Princeps Leaf Extract'],
+['Hamamelis Virginiana (Witch Hazel) Water','soothing','Astringent, soothing','Some formulas contain alcohol and may be drying','Witch Hazel'],
+['Propolis Extract','soothing','Soothes, antibacterial','Avoid if allergic to bee products'],
+['Camellia Sinensis Leaf Extract','antioxidant','Antioxidant, soothing','','Green Tea Extract'],
+['Tocopherol','antioxidant','Antioxidant, stabilizes formula','','Vitamin E'],
+['Tocopheryl Acetate','antioxidant','Antioxidant',''],
+['Ferulic Acid','antioxidant','Antioxidant, boosts vitamins C and E',''],
+['Resveratrol','antioxidant','Antioxidant',''],
+['Ubiquinone','antioxidant','Antioxidant','','Coenzyme Q10'],
+['Amaranthus Caudatus Seed Extract','antioxidant','Nourishes, antioxidant',''],
+['Ficus Carica (Fig) Fruit Extract','antioxidant','Hydrates, antioxidant',''],
+['Theobroma Cacao (Cocoa) Seed Extract','antioxidant','Antioxidant',''],
+['Panax Ginseng Root Extract','antiaging','Antioxidant, firming',''],
+['Niacinamide','brightening','Brightens, controls oil, repairs barrier','A few people get redness or itching at first'],
+['Ascorbic Acid','brightening','Antioxidant, brightens','Low pH, may sting'],
+['Sodium Ascorbyl Phosphate','brightening','Gentle brightening',''],
+['Magnesium Ascorbyl Phosphate','brightening','Gentle brightening',''],
+['Ascorbyl Glucoside','brightening','Brightens',''],
+['3-O-Ethyl Ascorbic Acid','brightening','Brightens, antioxidant','','Ethyl Ascorbic Acid'],
+['Ascorbyl Tetraisopalmitate','brightening','Brightens, antioxidant','','Tetrahexyldecyl Ascorbate'],
+['Alpha-Arbutin','brightening','Fades dark spots',''],
+['Arbutin','brightening','Fades dark spots',''],
+['Tranexamic Acid','brightening','Fades dark spots, reduces redness',''],
+['Glutathione','brightening','Brightens',''],
+['Hexylresorcinol','brightening','Brightens',''],
+['Kojic Acid','brightening','Fades dark spots','May irritate'],
+['Glycyrrhiza Glabra (Licorice) Root Extract','brightening','Brightens, soothes','','Licorice Root Extract'],
+['Oryza Sativa (Rice) Extract','brightening','Nourishes, evens skin tone','','Rice Extract|Oryza Sativa (Rice) Bran Extract|Rice Ferment Filtrate (Sake)'],
+['Galactomyces Ferment Filtrate','brightening','Brightens, hydrates',''],
+['Saccharomyces Ferment Filtrate','brightening','Brightens, hydrates',''],
+['Salicylic Acid','exfoliant','Exfoliates, unclogs pores','Avoid layering with other acids'],
+['Betaine Salicylate','exfoliant','Gentle exfoliation',''],
+['Capryloyl Salicylic Acid','exfoliant','Gentle exfoliation',''],
+['Glycolic Acid','exfoliant','Exfoliates, brightens','May sting; wear extra sunscreen during the day'],
+['Lactic Acid','exfoliant','Exfoliates, hydrates','Wear extra sunscreen during the day'],
+['Mandelic Acid','exfoliant','Gentle exfoliation',''],
+['Gluconolactone','exfoliant','Gentle exfoliation, hydrates',''],
+['Lactobionic Acid','exfoliant','Gentle exfoliation, hydrates',''],
+['Papain','exfoliant','Enzyme exfoliation',''],
+['Kaolin','oil','Absorbs oil, cleans pores',''],
+['Bentonite','oil','Absorbs oil','May be drying'],
+['Polymethyl Methacrylate','oil','Oil-absorbing powder, soft-focus',''],
+['Aluminum Chlorohydrate','oil','Astringent, controls oil','May leave skin dry'],
+['Microcrystalline Cellulose','oil','Oil-absorbing powder, adjusts texture',''],
+['Silica','oil','Absorbs oil, soft-focus',''],
+['Zinc PCA','oil','Controls oil, antibacterial',''],
+['Charcoal Powder','oil','Absorbs dirt and oil',''],
+['Benzoyl Peroxide','acne','Kills acne bacteria','Often drying and flaky; bleaches fabric'],
+['Sulfur','acne','Fights acne, controls oil','May be drying'],
+['Azelaic Acid','acne','Fights acne, fades spots, reduces redness','May itch at first'],
+['Melaleuca Alternifolia (Tea Tree) Leaf Oil','acne','Antibacterial','Essential oil, may irritate sensitive skin','Tea Tree Oil'],
+['Retinol','antiaging','Anti-aging, boosts cell turnover','May cause peeling or irritation; use at night with daily sunscreen; ask a doctor if pregnant'],
+['Retinal','antiaging','Anti-aging, boosts cell turnover','May cause peeling or irritation; ask a doctor if pregnant','Retinaldehyde'],
+['Retinyl Palmitate','antiaging','Gentle vitamin A derivative','Ask a doctor if pregnant'],
+['Hydroxypinacolone Retinoate','antiaging','Anti-aging, gentler than retinol','Ask a doctor if pregnant'],
+['Bakuchiol','antiaging','Plant-based retinol alternative',''],
+['Adenosine','antiaging','Anti-wrinkle',''],
+['Palmitoyl Tripeptide-1','antiaging','Peptide, boosts collagen',''],
+['Palmitoyl Tetrapeptide-7','antiaging','Peptide, soothing, anti-aging',''],
+['Palmitoyl Pentapeptide-4','antiaging','Peptide, anti-wrinkle',''],
+['Acetyl Hexapeptide-8','antiaging','Softens expression lines','','Acetyl Hexapeptide-3|Argireline'],
+['Copper Tripeptide-1','antiaging','Repairs, anti-aging',''],
+['Zinc Oxide','uv','Mineral sunscreen, soothing',''],
+['Titanium Dioxide','uv','Mineral sunscreen',''],
+['Ethylhexyl Methoxycinnamate','uv','UVB filter','','Octinoxate'],
+['Butyl Methoxydibenzoylmethane','uv','UVA filter','','Avobenzone'],
+['Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine','uv','Broad-spectrum UV filter','','Tinosorb S|Bemotrizinol'],
+['Diethylamino Hydroxybenzoyl Hexyl Benzoate','uv','UVA filter','','Uvinul A Plus'],
+['Ethylhexyl Triazone','uv','UVB filter',''],
+['Methylene Bis-Benzotriazolyl Tetramethylbutylphenol','uv','Broad-spectrum UV filter','','Tinosorb M'],
+['Drometrizole Trisiloxane','uv','UVA/UVB filter','','Mexoryl XL'],
+['Terephthalylidene Dicamphor Sulfonic Acid','uv','UVA filter','','Mexoryl SX'],
+['Homosalate','uv','UVB filter',''],
+['Octocrylene','uv','UVB filter','A few people are allergic'],
+['Ethylhexyl Salicylate','uv','UVB filter','','Octisalate'],
+['Phenylbenzimidazole Sulfonic Acid','uv','UVB filter',''],
+['Sodium Lauryl Sulfate','cleanser','Foaming, cleansing','Strong cleanser, may dry or irritate'],
+['Sodium Laureth Sulfate','cleanser','Foaming, cleansing','May be drying'],
+['Cocamidopropyl Betaine','cleanser','Gentle cleansing, foaming',''],
+['Sodium Cocoyl Isethionate','cleanser','Gentle cleansing',''],
+['Sodium Cocoyl Glycinate','cleanser','Amino acid-based cleansing',''],
+['Potassium Cocoyl Glycinate','cleanser','Amino acid-based cleansing',''],
+['Sodium Lauroyl Sarcosinate','cleanser','Gentle cleansing',''],
+['Decyl Glucoside','cleanser','Gentle cleansing',''],
+['Coco-Glucoside','cleanser','Gentle cleansing',''],
+['Lauryl Glucoside','cleanser','Gentle cleansing',''],
+['Hydrogenated Lecithin','texture','Emulsifier, aids stability and penetration',''],
+['Lecithin','texture','Emulsifier, softens',''],
+['Cetearyl Alcohol','texture','Emulsifier, thickener (not a drying alcohol)',''],
+['Cetyl Alcohol','texture','Emulsifier, thickener (not a drying alcohol)',''],
+['Stearic Acid','texture','Emulsifier, thickener',''],
+['Glyceryl Stearate','texture','Emulsifier',''],
+['PEG-100 Stearate','texture','Emulsifier',''],
+['Polysorbate 20','texture','Emulsifier, solubilizer',''],
+['Polysorbate 60','texture','Emulsifier',''],
+['Polysorbate 80','texture','Emulsifier, solubilizer',''],
+['Cetearyl Olivate','texture','Emulsifier',''],
+['Sorbitan Olivate','texture','Emulsifier',''],
+['Cyclopentasiloxane','texture','Silky feel, evaporates',''],
+['Carbomer','texture','Thickener, gel former',''],
+['Xanthan Gum','texture','Thickener',''],
+['Sodium Polyacrylate','texture','Thickener',''],
+['Acrylates/C10-30 Alkyl Acrylate Crosspolymer','texture','Thickener, stabilizer',''],
+['Ammonium Acryloyldimethyltaurate/VP Copolymer','texture','Thickener',''],
+['Hydroxyethylcellulose','texture','Thickener',''],
+['Cellulose Gum','texture','Thickener',''],
+['Dextrin','texture','Absorbs, thickens, stabilizes texture',''],
+['Phenoxyethanol','preservative','Preservative',''],
+['Ethylhexylglycerin','preservative','Hydration, preservative booster','A few people may react; patch test first'],
+['Glyceryl Caprylate','preservative','Emulsifier, preservative booster',''],
+['Sodium Benzoate','preservative','Preservative',''],
+['Potassium Sorbate','preservative','Preservative',''],
+['Chlorphenesin','preservative','Preservative',''],
+['Methylparaben','preservative','Preservative',''],
+['Propylparaben','preservative','Preservative',''],
+['Benzyl Alcohol','preservative','Preservative','A few people are allergic'],
+['Hydroxyacetophenone','preservative','Antioxidant, preservative booster',''],
+['Sodium Dehydroacetate','preservative','Preservative',''],
+['Dehydroacetic Acid','preservative','Preservative',''],
+['Caprylhydroxamic Acid','preservative','Preservative',''],
+['Methylisothiazolinone','preservative','Preservative','A common sensitizing preservative'],
+['Citric Acid','stabilizer','Adjusts pH',''],
+['Sodium Citrate','stabilizer','Adjusts pH',''],
+['Sodium Hydroxide','stabilizer','Adjusts pH (neutralized in the formula)',''],
+['Potassium Hydroxide','stabilizer','Adjusts pH (neutralized in the formula)',''],
+['Triethanolamine','stabilizer','Adjusts pH',''],
+['Tromethamine','stabilizer','Adjusts pH',''],
+['Arginine','stabilizer','Adjusts pH, hydrates',''],
+['Disodium EDTA','stabilizer','Chelator, stabilizes formula','','EDTA|Tetrasodium EDTA'],
+['Trisodium Ethylenediamine Disuccinate','stabilizer','Chelator, stabilizes formula',''],
+['Tetrasodium Glutamate Diacetate','stabilizer','Chelator, stabilizes formula',''],
+['Sodium Phytate','stabilizer','Chelator, stabilizes formula',''],
+['BHT','stabilizer','Antioxidant, keeps formula from spoiling','','Butylated Hydroxytoluene'],
+['Fragrance','fragrance','Adds scent','A common source of allergies','Parfum|Fragrance/Parfum|Parfum/Fragrance|Aroma|Perfume'],
+['Limonene','fragrance','Fragrance component','Known fragrance allergen'],
+['Linalool','fragrance','Fragrance component','Known fragrance allergen'],
+['Citronellol','fragrance','Fragrance component','Known fragrance allergen'],
+['Geraniol','fragrance','Fragrance component','Known fragrance allergen'],
+['Citral','fragrance','Fragrance component','Known fragrance allergen'],
+['Eugenol','fragrance','Fragrance component','Known fragrance allergen'],
+['Hexyl Cinnamal','fragrance','Fragrance component','Known fragrance allergen'],
+['Benzyl Salicylate','fragrance','Fragrance component','Known fragrance allergen'],
+['Lavandula Angustifolia (Lavender) Oil','fragrance','Scent','Essential oil, may irritate sensitive skin','Lavender Oil'],
+['Citrus Aurantium Dulcis (Orange) Peel Oil','fragrance','Scent','Essential oil, photosensitizing','Orange Peel Oil'],
+['Mica','colorant','Shimmer, glow',''],
+['CI 77891','colorant','White pigment (titanium dioxide)',''],
+['CI 77491','colorant','Pigment (red iron oxide)',''],
+['CI 77492','colorant','Pigment (yellow iron oxide)',''],
+['CI 77499','colorant','Pigment (black iron oxide)','','Iron Oxides']
 ];
 
 function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
 function normNP(s){return norm(String(s||'').replace(/\([^)]*\)/g,' '));}
 var DICT={};
 RAW.forEach(function(r){
- var e={inci:r[0],zh:r[1],cat:r[2],func:r[3],caution:r[4]||''};
- [r[0]].concat(r[5]?r[5].split('|'):[]).forEach(function(k){
+ var e={inci:r[0],cat:r[1],func:r[2],caution:r[3]||''};
+ [r[0]].concat(r[4]?r[4].split('|'):[]).forEach(function(k){
   DICT[norm(k)]=e; var k2=normNP(k); if(!DICT[k2])DICT[k2]=e;
  });
 });
@@ -400,7 +401,7 @@ function parseList(t){
 }
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function clean(s){return String(s==null?'':s).replace(/—/g,'，').trim();}
+function clean(s){return String(s==null?'':s).replace(/\s*—\s*/g,', ').trim();}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
 var app=document.getElementById('app');
@@ -426,44 +427,44 @@ function statsHTML(items){
  var cnt={};items.forEach(function(x){if(!SUPPORT[x.cat])cnt[x.cat]=(cnt[x.cat]||0)+1;});
  var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];}).slice(0,2).map(function(k){return CATS[k][0];});
  return '<div class="stats">'+
-  '<div class="stat"><div class="k">成分總數</div><div class="v">'+items.length+'</div></div>'+
-  '<div class="stat"><div class="k">已辨識</div><div class="v">'+known+'<span style="font-size:14px;color:var(--mute);font-weight:400"> / '+items.length+'</span></div></div>'+
-  '<div class="stat"><div class="k">需要留意</div><div class="v">'+warn+'</div></div>'+
-  '<div class="stat"><div class="k">主打功效</div><div class="v sm">'+(top.length?esc(top.join('、')):'無')+'</div></div>'+
+  '<div class="stat"><div class="k">Ingredients</div><div class="v">'+items.length+'</div></div>'+
+  '<div class="stat"><div class="k">Recognized</div><div class="v">'+known+'<span style="font-size:14px;color:var(--mute);font-weight:400"> / '+items.length+'</span></div></div>'+
+  '<div class="stat"><div class="k">Watch out</div><div class="v">'+warn+'</div></div>'+
+  '<div class="stat"><div class="k">Main benefits</div><div class="v sm">'+(top.length?esc(top.join(', ')):'None')+'</div></div>'+
  '</div>';
 }
 
 function stripHTML(items){
  var segs=items.map(function(x){
   var c=CATS[x.cat]||CATS.unknown;
-  var t=(x.i+1)+'. '+x.raw+(x.e?'｜'+x.e.zh+'｜'+c[0]:'｜尚未辨識');
-  return '<span class="seg'+(x.e?'':' unk')+'" data-act="row" data-i="'+x.i+'" title="'+esc(t)+'" style="background:'+c[2]+'"></span>';
+  var t=(x.i+1)+'. '+x.raw+' | '+(x.e?c[0]:'Not recognized');
+  return '<span class="seg'+(x.e?'':' unk')+'" data-act="row" data-i="'+x.i+'" title="'+esc(t)+'" style="background:'+c[1]+'"></span>';
  }).join('');
  var n=items.length,k=Math.min(5,n);
- var top5=n>5?'<div class="top5"><span style="flex:'+k+'">前五名</span><span style="flex:'+(n-k)+';border-color:transparent"></span></div>':'';
- return '<div class="strip-label"><span>← 含量高</span><span>成分地圖（點色塊看細節）</span><span>含量低 →</span></div>'+
+ var top5=n>5?'<div class="top5"><span style="flex:'+k+'">Top 5</span><span style="flex:'+(n-k)+';border-color:transparent"></span></div>':'';
+ return '<div class="strip-label"><span>← Higher amount</span><span>Ingredient map (tap a block for details)</span><span>Lower amount →</span></div>'+
   '<div class="strip">'+segs+'</div>'+top5+
-  '<div class="strip-note">成分依含量由高到低排列。前五個成分通常佔配方的大部分；含量 1% 以下的成分，順序可以由品牌自由排列。</div>';
+  '<div class="strip-note">Ingredients are listed from highest to lowest concentration. The first five usually make up most of the formula; ingredients below 1% can be listed in any order.</div>';
 }
 
 function barsHTML(items){
  var g={};items.forEach(function(x){(g[x.cat]=g[x.cat]||[]).push(x);});
  var keys=Object.keys(g).sort(function(a,b){if(a==='unknown')return 1;if(b==='unknown')return -1;return g[b].length-g[a].length;});
  var max=Math.max.apply(null,keys.map(function(k){return g[k].length;}).concat([1]));
- return '<section class="card"><h3>功效組成</h3>'+keys.map(function(k){
+ return '<section class="card"><h3>Benefit breakdown</h3>'+keys.map(function(k){
   var c=CATS[k];
-  var names=g[k].map(function(x){return x.e?x.e.zh:x.raw;}).join('、');
-  return '<div class="bar-row"><div class="bar-lab"><i style="background:'+c[2]+'"></i>'+esc(c[0])+' <small>'+esc(c[1])+'</small></div>'+
-   '<div class="bar-track"><div class="bar-fill" style="width:'+(g[k].length/max*100)+'%;background:'+c[2]+'"></div></div>'+
+  var names=g[k].map(function(x){return x.raw;}).join(', ');
+  return '<div class="bar-row"><div class="bar-lab"><i style="background:'+c[1]+'"></i>'+esc(c[0])+'</div>'+
+   '<div class="bar-track"><div class="bar-fill" style="width:'+(g[k].length/max*100)+'%;background:'+c[1]+'"></div></div>'+
    '<div class="bar-n">'+g[k].length+'</div><div class="bar-items">'+esc(names)+'</div></div>';
  }).join('')+'</section>';
 }
 
 function warnHTML(items){
  var w=items.filter(function(x){return x.e&&x.e.caution;});
- if(!w.length)return '<section class="card warn"><h3>⚠ 需要留意</h3><div style="font-size:14px">字典裡沒有特別需要留意的成分。新產品還是建議先在耳後或下巴局部試用。</div></section>';
- return '<section class="card warn"><h3>⚠ 需要留意（'+w.length+'）</h3><ul>'+w.map(function(x){
-  return '<li><b>'+esc(x.raw)+'</b>（'+esc(x.e.zh)+'）：'+esc(x.e.caution)+'</li>';
+ if(!w.length)return '<section class="card warn"><h3>⚠ Watch out</h3><div style="font-size:14px">Nothing in the dictionary needs special attention. It is still a good idea to patch test a new product behind your ear or on your jaw first.</div></section>';
+ return '<section class="card warn"><h3>⚠ Watch out ('+w.length+')</h3><ul>'+w.map(function(x){
+  return '<li><b>'+esc(x.raw)+'</b>: '+esc(x.e.caution)+'</li>';
  }).join('')+'</ul></section>';
 }
 
@@ -471,12 +472,12 @@ function unknownHTML(items,isDraft){
  var u=items.filter(function(x){return !x.e;});
  if(!u.length)return '';
  var btn;
- if(view.busy==='decode')btn='<button class="btn primary" disabled><span class="spin"></span> Claude 解碼中…</button>';
- else if(SAMPLE)btn='<button class="btn primary" data-act="decode">✨ 請 Claude 解碼這 '+u.length+' 個成分</button>';
- else btn='<span class="hint">在 claude.ai 開啟這個頁面時，可以請 Claude 自動補上說明。</span>';
- return '<section class="card unkbox"><h3>還有 '+u.length+' 個成分不在字典裡</h3>'+
-  '<div class="hint" style="margin-bottom:12px">'+esc(u.map(function(x){return x.raw;}).join('、'))+'</div>'+btn+
-  '<div class="hint" style="margin-top:10px">解碼後的說明會加進你的字典，下次遇到同一個成分就會直接顯示。</div></section>';
+ if(view.busy==='decode')btn='<button class="btn primary" disabled><span class="spin"></span> Claude is decoding…</button>';
+ else if(SAMPLE)btn='<button class="btn primary" data-act="decode">✨ Ask Claude to decode '+(u.length===1?'this ingredient':'these '+u.length+' ingredients')+'</button>';
+ else btn='<span class="hint">Open this page on claude.ai to have Claude fill in the explanations.</span>';
+ return '<section class="card unkbox"><h3>'+u.length+' ingredient'+(u.length===1?' is':'s are')+' not in the dictionary</h3>'+
+  '<div class="hint" style="margin-bottom:12px">'+esc(u.map(function(x){return x.raw;}).join(', '))+'</div>'+btn+
+  '<div class="hint" style="margin-top:10px">Decoded explanations are added to your dictionary, so the same ingredient will show up right away next time.</div></section>';
 }
 
 function listHTML(items,pid){
@@ -488,29 +489,30 @@ function listHTML(items,pid){
    var key=normNP(x.raw);
    var same=function(r){return normNP(r)===key||(e&&lookup(r)===e);};
    var others=S.products.filter(function(q){return q.id!==pid&&(q.ingredients||[]).some(same);});
-   more='<div class="more">'+(others.length?'產品櫃裡也有這個成分：'+esc(others.map(function(q){return q.brand?q.brand+' '+q.name:q.name;}).join('、')):'產品櫃裡其他產品沒有這個成分。')+
-    (e&&e.ai?'<br>這個成分的說明是 Claude 補上的。':'')+(e?'':'<br>還沒有說明，可以用上方的按鈕請 Claude 解碼。')+'</div>';
+   more='<div class="more">'+(others.length?'Also in your shelf: '+esc(others.map(function(q){return q.brand?q.brand+' '+q.name:q.name;}).join(', ')):'No other product in your shelf has this ingredient.')+
+    (e&&e.ai?'<br>This explanation was added by Claude.':'')+(e?'':'<br>No explanation yet. Use the button above to ask Claude to decode it.')+'</div>';
   }
+  var sub=e?(e.ai?'<div class="zh"><span class="ai" style="margin-left:0">AI</span></div>':''):'<div class="zh">Not recognized</div>';
   return '<div class="it'+(open?' open':'')+'" data-act="row" data-i="'+x.i+'" id="r'+x.i+'">'+
    '<div class="n">'+(x.i+1)+'</div>'+
-   '<div><div class="inci">'+esc(x.raw)+'</div><div class="zh">'+(e?esc(e.zh):'尚未辨識')+(e&&e.ai?'<span class="ai">AI</span>':'')+'</div></div>'+
-   '<div class="c3"><span class="chip'+(e?'':' unk')+'" style="--c:'+c[2]+'">'+esc(c[0])+'</span></div>'+
-   '<div class="c4 func">'+(e?esc(e.func):'<span style="color:var(--mute)">尚無資料</span>')+(e&&e.caution?'<span class="caut">⚠ '+esc(e.caution)+'</span>':'')+'</div>'+
+   '<div><div class="inci">'+esc(x.raw)+'</div>'+sub+'</div>'+
+   '<div class="c3"><span class="chip'+(e?'':' unk')+'" style="--c:'+c[1]+'">'+esc(c[0])+'</span></div>'+
+   '<div class="c4 func">'+(e?esc(e.func):'<span style="color:var(--mute)">No data yet</span>')+(e&&e.caution?'<span class="caut">⚠ '+esc(e.caution)+'</span>':'')+'</div>'+
    more+'</div>';
  }).join('');
- return '<section class="card list"><h3>全成分功能表</h3>'+
-  '<div class="it head"><div>#</div><div>成分</div><div>類別</div><div>功能</div></div>'+rows+'</section>';
+ return '<section class="card list"><h3>Full ingredient list</h3>'+
+  '<div class="it head"><div>#</div><div>Ingredient</div><div>Category</div><div>What it does</div></div>'+rows+'</section>';
 }
 
 function analysisHTML(p,isDraft){
  var items=analyze(p.ingredients||[]);
  var head='<section class="card"><div class="hero-top"><div>'+
-  '<div class="brand">'+esc([p.brand,p.type].filter(Boolean).join(' · '))+(isDraft?' · 預覽中，尚未儲存':'')+'</div>'+
-  '<h2>'+esc(p.name||'未命名產品')+'</h2>'+(p.note?'<div class="note">📝 '+esc(p.note)+'</div>':'')+'</div>';
+  '<div class="brand">'+esc([p.brand,p.type].filter(Boolean).join(' · '))+(isDraft?' · Preview, not saved yet':'')+'</div>'+
+  '<h2>'+esc(p.name||'Untitled product')+'</h2>'+(p.note?'<div class="note">📝 '+esc(p.note)+'</div>':'')+'</div>';
  if(!isDraft){
   head+='<div class="row">'+(view.confirmDel?
-   '<button class="btn danger" data-act="delyes">確定刪除？</button><button class="btn ghost" data-act="delno">取消</button>':
-   '<button class="btn" data-act="edit">編輯</button><button class="btn ghost" data-act="del">刪除</button>')+'</div>';
+   '<button class="btn danger" data-act="delyes">Delete for sure?</button><button class="btn ghost" data-act="delno">Cancel</button>':
+   '<button class="btn" data-act="edit">Edit</button><button class="btn ghost" data-act="del">Delete</button>')+'</div>';
  }
  head+='</div>'+statsHTML(items)+stripHTML(items)+'</section>';
  return head+barsHTML(items)+warnHTML(items)+unknownHTML(items,isDraft)+listHTML(items,isDraft?'__draft':p.id);
@@ -521,27 +523,28 @@ function editorHTML(){
  var photo='';
  if(SAMPLE&&IMG){
   photo=view.busy==='photo'?
-   '<div class="photo"><span class="btn" aria-disabled="true"><span class="spin"></span> 正在讀取照片…</span></div>':
-   '<div class="photo"><label class="btn">📷 從照片讀取成分<input type="file" accept="image/*" id="f-photo" hidden></label><span class="hint">拍包裝背面的成分表，韓文、德文也可以</span></div>';
+   '<div class="photo"><span class="btn" aria-disabled="true"><span class="spin"></span> Reading photo…</span></div>':
+   '<div class="photo"><label class="btn">📷 Read ingredients from a photo<input type="file" accept="image/*" id="f-photo" hidden></label><span class="hint">Snap the ingredient list on the back of the package. Korean and German work too.</span></div>';
  }
- return '<section class="card" id="editor"><h3>'+(d.id?'編輯產品':'新增產品')+'</h3>'+
-  '<div class="grid2"><label class="f">品牌<input id="f-brand" value="'+esc(d.brand)+'" placeholder="例如：Beauty of Joseon"></label>'+
-  '<label class="f">產品名稱<input id="f-name" value="'+esc(d.name)+'" placeholder="例如：Glow Replenishing Rice Milk"></label></div>'+
-  '<label class="f">類型<select id="f-type">'+TYPES.map(function(t){return '<option'+(t===d.type?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>'+
+ var types=TYPES.indexOf(d.type)<0&&d.type?[d.type].concat(TYPES):TYPES;
+ return '<section class="card" id="editor"><h3>'+(d.id?'Edit product':'Add product')+'</h3>'+
+  '<div class="grid2"><label class="f">Brand<input id="f-brand" value="'+esc(d.brand)+'" placeholder="e.g. Beauty of Joseon"></label>'+
+  '<label class="f">Product name<input id="f-name" value="'+esc(d.name)+'" placeholder="e.g. Glow Replenishing Rice Milk"></label></div>'+
+  '<label class="f">Type<select id="f-type">'+types.map(function(t){return '<option'+(t===d.type?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>'+
   photo+
-  '<label class="f">全成分 Ingredients<textarea id="f-ing" rows="7" placeholder="把包裝或官網上的全成分貼在這裡，用逗號或換行分隔都可以。">'+esc(d.text)+'</textarea></label>'+
-  '<label class="f">我的使用心得（選填）<textarea id="f-note" rows="2" placeholder="例如：不會悶痘，適合早上用">'+esc(d.note)+'</textarea></label>'+
-  '<div class="row"><button class="btn" data-act="preview">預覽分析</button><button class="btn primary" data-act="save">儲存到產品櫃</button>'+
-  (S.products.length?'<button class="btn ghost" data-act="cancel">取消</button>':'')+'</div></section>';
+  '<label class="f">Ingredients<textarea id="f-ing" rows="7" placeholder="Paste the full ingredient list from the package or website. Separate with commas or new lines.">'+esc(d.text)+'</textarea></label>'+
+  '<label class="f">My notes (optional)<textarea id="f-note" rows="2" placeholder="e.g. No breakouts, good for mornings">'+esc(d.note)+'</textarea></label>'+
+  '<div class="row"><button class="btn" data-act="preview">Preview analysis</button><button class="btn primary" data-act="save">Save to shelf</button>'+
+  (S.products.length?'<button class="btn ghost" data-act="cancel">Cancel</button>':'')+'</div></section>';
 }
 
 function html(){
- var out='<header class="top"><h1>保養品成分解碼器</h1><p class="sub">Skincare Ingredient Decoder · 貼上全成分，自動整理每個成分的功能</p></header>';
- out+='<section class="card"><div class="shelf-h"><h2>我的產品櫃<span>'+S.products.length+'</span></h2>'+
-  '<button class="btn primary" data-act="new">＋ 新增產品</button></div>';
+ var out='<header class="top"><h1>Skincare Ingredient Decoder</h1><p class="sub">Paste a full ingredient list to see what each ingredient does</p></header>';
+ out+='<section class="card"><div class="shelf-h"><h2>My shelf<span>'+S.products.length+'</span></h2>'+
+  '<button class="btn primary" data-act="new">＋ Add product</button></div>';
  out+=S.products.length?'<div class="chips">'+S.products.map(function(p){
-  return '<button class="pchip'+(p.id===view.sel&&view.mode==='view'?' on':'')+'" data-act="open" data-id="'+esc(p.id)+'"><small>'+esc(p.brand||p.type||'')+'</small><b>'+esc(p.name||'未命名')+'</b></button>';
- }).join('')+'</div>':'<div class="empty">還沒有產品，按右上角新增第一個。</div>';
+  return '<button class="pchip'+(p.id===view.sel&&view.mode==='view'?' on':'')+'" data-act="open" data-id="'+esc(p.id)+'"><small>'+esc(p.brand||p.type||'')+'</small><b>'+esc(p.name||'Untitled')+'</b></button>';
+ }).join('')+'</div>':'<div class="empty">No products yet. Use the button at the top right to add your first one.</div>';
  out+='</section>';
  if(view.mode==='edit'){
   out+=editorHTML();
@@ -550,8 +553,8 @@ function html(){
   var p=current();
   if(p)out+=analysisHTML(p,false);
  }
- out+='<div class="foot">成分說明是一般性參考，不能取代皮膚科醫師的建議。品牌可能更新配方，請以包裝上的標示為準。<br>'+
-  (ART?'產品櫃會儲存在這個頁面裡，換裝置打開也看得到。':'產品櫃目前只會儲存在這個瀏覽器。')+'</div>';
+ out+='<div class="foot">Ingredient explanations are general information and do not replace advice from a dermatologist. Brands may change their formulas, so always check the package.<br>'+
+  (ART?'Your shelf is saved in this page, so you can see it on other devices too.':'Your shelf is only saved in this browser for now.')+'</div>';
  return out;
 }
 
@@ -579,21 +582,21 @@ function buildDoc(st){
  var css=document.getElementById('css').textContent;
  var main=document.getElementById('main').textContent;
  var json=JSON.stringify(st).replace(/</g,'\\u003c');
- return '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+TITLE+'</title>\n<style id="css">'+css+'</style>\n</head>\n<body>\n<div id="app"></div>\n<div id="toast"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="main">'+main+'<\/script>\n</body>\n</html>\n';
+ return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+TITLE+'</title>\n<style id="css">'+css+'</style>\n</head>\n<body>\n<div id="app"></div>\n<div id="toast"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="main">'+main+'<\/script>\n</body>\n</html>\n';
 }
 function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 function persist(){
  if(ART){
   S.products.forEach(function(p){delete p.local;});
   var doc=buildDoc({v:1,products:S.products,custom:S.custom});
-  return ART.publish(doc).then(function(){toast('已儲存');try{localStorage.removeItem(LS_KEY);}catch(e){}}).catch(function(e){
+  return ART.publish(doc).then(function(){toast('Saved');try{localStorage.removeItem(LS_KEY);}catch(e){}}).catch(function(e){
    if(e&&e.code==='conflict')return;
    S.products.forEach(function(p){p.local=true;});
-   saveLocal();render();toast('無法寫入頁面，先暫存在這個瀏覽器');
+   saveLocal();render();toast('Could not save to the page, saved in this browser for now');
   });
  }
  S.products.forEach(function(p){p.local=true;});
- toast(saveLocal()?'已儲存在這個瀏覽器':'無法儲存');
+ toast(saveLocal()?'Saved in this browser':'Could not save');
  return Promise.resolve();
 }
 function setHash(id){try{if(location.hash!=='#'+id)location.hash=id;}catch(e){}}
@@ -605,10 +608,10 @@ function decode(){
  analyze(p.ingredients).forEach(function(x){if(!x.e&&!seen[normNP(x.raw)]){seen[normNP(x.raw)]=1;unk.push(x.raw);}});
  if(!unk.length)return;
  var keys=Object.keys(CATS).filter(function(k){return k!=='unknown';});
- var prompt='You are a cosmetic chemist helping a skincare user in Taiwan. For each cosmetic ingredient (INCI name) below, in the same order, return JSON: {"items":[{"inci":string,"zh":string,"cat":string,"func":string,"caution":string}]}.\n'+
-  '- inci: the name exactly as given\n- zh: the common Traditional Chinese (Taiwan) name\n- cat: exactly one of: '+keys.join(', ')+' (pick the main role in skincare)\n'+
-  '- func: its main function in Traditional Chinese, at most 18 characters, e.g. "保濕、舒緩"\n'+
-  '- caution: a short Traditional Chinese note if it is a known irritant, allergen, comedogenic, photosensitizing or needs care in pregnancy; otherwise ""\n'+
+ var prompt='You are a cosmetic chemist helping a skincare user. For each cosmetic ingredient (INCI name) below, in the same order, return JSON: {"items":[{"inci":string,"cat":string,"func":string,"caution":string}]}.\n'+
+  '- inci: the name exactly as given\n- cat: exactly one of: '+keys.join(', ')+' (pick the main role in skincare)\n'+
+  '- func: its main function in plain English, at most 6 words, e.g. "Hydrates, soothes"\n'+
+  '- caution: a short English note if it is a known irritant, allergen, comedogenic, photosensitizing or needs care in pregnancy; otherwise ""\n'+
   'Never use the em dash character. Return only the JSON.\n\nIngredients:\n'+unk.map(function(u,i){return (i+1)+'. '+u;}).join('\n');
  view.busy='decode';render();
  SAMPLE.json(prompt,{modelTier:'default'}).then(function(res){
@@ -617,8 +620,8 @@ function decode(){
   arr.forEach(function(r,i){
    if(!r)return;
    var cat=CATS[r.cat]&&r.cat!=='unknown'?r.cat:'unknown';
-   var e={inci:clean(r.inci||unk[i]),zh:clean(r.zh),cat:cat,func:clean(r.func),caution:clean(r.caution),ai:true};
-   if(!e.zh&&!e.func)return;
+   var e={inci:clean(r.inci||unk[i]),cat:cat,func:clean(r.func),caution:clean(r.caution),ai:true};
+   if(!e.func)return;
    var src=unk[i]&&norm(unk[i])===norm(r.inci)?unk[i]:(r.inci||unk[i]);
    if(!src)return;
    S.custom[normNP(src)]=e;S.custom[norm(src)]=e;
@@ -626,11 +629,11 @@ function decode(){
    n++;
   });
   view.busy='';render();
-  if(n){toast('已補上 '+n+' 個成分的說明');if(!isDraft)persist();}
-  else toast('Claude 沒有回傳可用的結果，請再試一次');
+  if(n){toast('Added explanations for '+n+' ingredient'+(n===1?'':'s'));if(!isDraft)persist();}
+  else toast('Claude did not return a usable result, please try again');
  }).catch(function(e){
   view.busy='';render();
-  toast(e&&e.code==='rate_limited'?'請求太頻繁，稍等一下再試':e&&e.code==='not_granted'?'沒有取得使用 Claude 的權限':'解碼失敗，請再試一次');
+  toast(e&&e.code==='rate_limited'?'Too many requests, wait a moment and try again':e&&e.code==='not_granted'?'Permission to use Claude was not granted':'Decoding failed, please try again');
  });
 }
 
@@ -644,7 +647,7 @@ function readPhoto(file){
  SAMPLE.json(prompt,{images:[file],modelTier:'default'}).then(function(res){
   view.busy='';
   var ings=(res&&Array.isArray(res.ingredients))?res.ingredients.map(clean).filter(Boolean):[];
-  if(!ings.length){render();toast('照片裡找不到成分表，換個角度再拍一次試試');return;}
+  if(!ings.length){render();toast('No ingredient list found in the photo, try another angle');return;}
   var d=view.draft;
   if(res.brand&&!d.brand)d.brand=clean(res.brand);
   if(res.name&&!d.name)d.name=clean(res.name);
@@ -653,10 +656,10 @@ function readPhoto(file){
   var f=document.getElementById('f-ing');if(f)f.value=d.text;
   var b=document.getElementById('f-brand');if(b)b.value=d.brand;
   var nm=document.getElementById('f-name');if(nm)nm.value=d.name;
-  render();toast('讀到 '+ings.length+' 個成分，請核對後再儲存');
+  render();toast('Found '+ings.length+' ingredients, please check them before saving');
  }).catch(function(e){
   view.busy='';render();
-  toast(e&&e.code==='rate_limited'?'請求太頻繁，稍等一下再試':'讀取照片失敗，請改用貼上文字');
+  toast(e&&e.code==='rate_limited'?'Too many requests, wait a moment and try again':'Could not read the photo, please paste the text instead');
  });
 }
 
@@ -678,12 +681,12 @@ app.addEventListener('click',function(ev){
  if(a==='cancel'){view.mode='view';view.preview=null;view.draft=null;if(!current()&&S.products.length)view.sel=S.products[0].id;render();return;}
  if(a==='preview'||a==='save'){
   syncDraft();var d=view.draft,ings=parseList(d.text);
-  if(!ings.length){toast('先貼上成分表');return;}
+  if(!ings.length){toast('Paste an ingredient list first');return;}
   if(a==='preview'){
    view.preview={brand:d.brand.trim(),name:d.name.trim(),type:d.type,note:d.note.trim(),ingredients:ings};view.open=null;render();
    var pv=document.querySelectorAll('.card')[2];if(pv)pv.scrollIntoView({behavior:'smooth',block:'start'});return;
   }
-  if(!d.name.trim()){toast('幫產品取個名字再儲存');var fn=document.getElementById('f-name');if(fn)fn.focus();return;}
+  if(!d.name.trim()){toast('Give the product a name before saving');var fn=document.getElementById('f-name');if(fn)fn.focus();return;}
   var rec={id:d.id||('p-'+Date.now().toString(36)),brand:d.brand.trim(),name:d.name.trim(),type:d.type,date:today(),note:d.note.trim(),ingredients:ings};
   var i=S.products.findIndex(function(p){return p.id===rec.id;});
   if(i>=0){rec.date=S.products[i].date||rec.date;S.products[i]=rec;}else S.products.unshift(rec);
