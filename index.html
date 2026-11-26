@@ -52,8 +52,6 @@ label.f textarea{resize:vertical;line-height:1.5}
 .seg{flex:1;min-width:4px;cursor:pointer;transition:transform .12s}
 .seg:hover{transform:scaleY(1.12)}
 .seg.unk{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)!important;outline:1px dashed var(--mute);outline-offset:-1px}
-.top5{display:flex;margin-top:4px;font-size:11px;color:var(--mute)}
-.top5 span{border-top:2px solid var(--mute);padding-top:3px}
 .strip-note{font-size:12.5px;color:var(--mute);margin-top:10px}
 .bar-row{display:grid;grid-template-columns:150px 1fr 28px;align-items:center;gap:10px;margin-top:10px}
 .bar-lab{font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}
@@ -131,6 +129,7 @@ var CATS={
  unknown:['Unknown','#9a948b']
 };
 var SUPPORT={base:1,stabilizer:1,preservative:1,texture:1,colorant:1,unknown:1};
+var TOP_N=5; /* the analysis only looks at the first N ingredients */
 var TYPES=['Toner','Serum','Ampoule','Lotion','Cream','Eye cream','Sunscreen','Cleanser','Makeup remover','Mask','Body care','Other'];
 
 /* [INCI, category, function, caution, aliases (separated by |)] */
@@ -421,13 +420,13 @@ function analyze(ings){
  return ings.map(function(raw,i){var e=lookup(raw);return{raw:raw,i:i,e:e,cat:e?e.cat:'unknown'};});
 }
 
-function statsHTML(items){
+function statsHTML(items,total){
  var known=items.filter(function(x){return x.e;}).length;
  var warn=items.filter(function(x){return x.e&&x.e.caution;}).length;
  var cnt={};items.forEach(function(x){if(!SUPPORT[x.cat])cnt[x.cat]=(cnt[x.cat]||0)+1;});
  var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];}).slice(0,2).map(function(k){return CATS[k][0];});
  return '<div class="stats">'+
-  '<div class="stat"><div class="k">Ingredients</div><div class="v">'+items.length+'</div></div>'+
+  '<div class="stat"><div class="k">Top ingredients</div><div class="v">'+items.length+'<span style="font-size:14px;color:var(--mute);font-weight:400"> / '+total+'</span></div></div>'+
   '<div class="stat"><div class="k">Recognized</div><div class="v">'+known+'<span style="font-size:14px;color:var(--mute);font-weight:400"> / '+items.length+'</span></div></div>'+
   '<div class="stat"><div class="k">Watch out</div><div class="v">'+warn+'</div></div>'+
   '<div class="stat"><div class="k">Main benefits</div><div class="v sm">'+(top.length?esc(top.join(', ')):'None')+'</div></div>'+
@@ -440,11 +439,9 @@ function stripHTML(items){
   var t=(x.i+1)+'. '+x.raw+' | '+(x.e?c[0]:'Not recognized');
   return '<span class="seg'+(x.e?'':' unk')+'" data-act="row" data-i="'+x.i+'" title="'+esc(t)+'" style="background:'+c[1]+'"></span>';
  }).join('');
- var n=items.length,k=Math.min(5,n);
- var top5=n>5?'<div class="top5"><span style="flex:'+k+'">Top 5</span><span style="flex:'+(n-k)+';border-color:transparent"></span></div>':'';
  return '<div class="strip-label"><span>← Higher amount</span><span>Ingredient map (tap a block for details)</span><span>Lower amount →</span></div>'+
-  '<div class="strip">'+segs+'</div>'+top5+
-  '<div class="strip-note">Ingredients are listed from highest to lowest concentration. The first five usually make up most of the formula; ingredients below 1% can be listed in any order.</div>';
+  '<div class="strip">'+segs+'</div>'+
+  '<div class="strip-note">This analysis only covers the first '+TOP_N+' ingredients. Ingredients are listed from highest to lowest concentration, so the first few usually make up most of the formula.</div>';
 }
 
 function barsHTML(items){
@@ -462,7 +459,7 @@ function barsHTML(items){
 
 function warnHTML(items){
  var w=items.filter(function(x){return x.e&&x.e.caution;});
- if(!w.length)return '<section class="card warn"><h3>⚠ Watch out</h3><div style="font-size:14px">Nothing in the dictionary needs special attention. It is still a good idea to patch test a new product behind your ear or on your jaw first.</div></section>';
+ if(!w.length)return '<section class="card warn"><h3>⚠ Watch out</h3><div style="font-size:14px">Nothing in the top '+TOP_N+' ingredients needs special attention. It is still a good idea to patch test a new product behind your ear or on your jaw first.</div></section>';
  return '<section class="card warn"><h3>⚠ Watch out ('+w.length+')</h3><ul>'+w.map(function(x){
   return '<li><b>'+esc(x.raw)+'</b>: '+esc(x.e.caution)+'</li>';
  }).join('')+'</ul></section>';
@@ -500,12 +497,13 @@ function listHTML(items,pid){
    '<div class="c4 func">'+(e?esc(e.func):'<span style="color:var(--mute)">No data yet</span>')+(e&&e.caution?'<span class="caut">⚠ '+esc(e.caution)+'</span>':'')+'</div>'+
    more+'</div>';
  }).join('');
- return '<section class="card list"><h3>Full ingredient list</h3>'+
+ return '<section class="card list"><h3>Top '+TOP_N+' ingredients</h3>'+
   '<div class="it head"><div>#</div><div>Ingredient</div><div>Category</div><div>What it does</div></div>'+rows+'</section>';
 }
 
 function analysisHTML(p,isDraft){
- var items=analyze(p.ingredients||[]);
+ var all=p.ingredients||[];
+ var items=analyze(all.slice(0,TOP_N));
  var head='<section class="card"><div class="hero-top"><div>'+
   '<div class="brand">'+esc([p.brand,p.type].filter(Boolean).join(' · '))+(isDraft?' · Preview, not saved yet':'')+'</div>'+
   '<h2>'+esc(p.name||'Untitled product')+'</h2>'+(p.note?'<div class="note">📝 '+esc(p.note)+'</div>':'')+'</div>';
@@ -514,7 +512,7 @@ function analysisHTML(p,isDraft){
    '<button class="btn danger" data-act="delyes">Delete for sure?</button><button class="btn ghost" data-act="delno">Cancel</button>':
    '<button class="btn" data-act="edit">Edit</button><button class="btn ghost" data-act="del">Delete</button>')+'</div>';
  }
- head+='</div>'+statsHTML(items)+stripHTML(items)+'</section>';
+ head+='</div>'+statsHTML(items,all.length)+stripHTML(items)+'</section>';
  return head+barsHTML(items)+warnHTML(items)+unknownHTML(items,isDraft)+listHTML(items,isDraft?'__draft':p.id);
 }
 
@@ -605,7 +603,7 @@ function decode(){
  var isDraft=view.mode==='edit';
  var p=isDraft?view.preview:current();if(!p||!SAMPLE)return;
  var seen={},unk=[];
- analyze(p.ingredients).forEach(function(x){if(!x.e&&!seen[normNP(x.raw)]){seen[normNP(x.raw)]=1;unk.push(x.raw);}});
+ analyze((p.ingredients||[]).slice(0,TOP_N)).forEach(function(x){if(!x.e&&!seen[normNP(x.raw)]){seen[normNP(x.raw)]=1;unk.push(x.raw);}});
  if(!unk.length)return;
  var keys=Object.keys(CATS).filter(function(k){return k!=='unknown';});
  var prompt='You are a cosmetic chemist helping a skincare user. For each cosmetic ingredient (INCI name) below, in the same order, return JSON: {"items":[{"inci":string,"cat":string,"func":string,"caution":string}]}.\n'+
