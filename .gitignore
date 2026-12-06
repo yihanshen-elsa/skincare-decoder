@@ -1,2 +1,12 @@
 # macOS 自動產生的資料夾設定檔，不需要記錄
 .DS_Store
+
+# 下載的套件（隨時可以用 npm install 重新下載）
+node_modules/
+
+# 本機測試用的祕密（API 金鑰、密碼），絕對不能 commit
+.dev.vars
+.env
+
+# wrangler 的暫存檔
+.wrangler/

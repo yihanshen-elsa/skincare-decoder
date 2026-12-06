@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker settings
+  "name": "skincare-lookup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"]
+  // Secrets (ANTHROPIC_API_KEY, APP_PASSWORD) are NOT stored here.
+  // Local testing: put them in .dev.vars (ignored by git).
+  // Cloud: set them with `npx wrangler secret put <NAME>`.
+}
