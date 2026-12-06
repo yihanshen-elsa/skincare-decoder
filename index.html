@@ -81,6 +81,10 @@ label.f textarea{resize:vertical;line-height:1.5}
 .ai{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mute);margin-left:4px;vertical-align:1px}
 .more{grid-column:2/5;font-size:13px;color:var(--mute);background:var(--soft);border-radius:8px;padding:8px 10px}
 .it.open{background:var(--soft)}
+.srcs{margin:10px 0 0;padding-left:18px}
+.srcs li{margin:4px 0;font-size:14px}
+.srcs a{color:var(--accent);word-break:break-all}
+.pw{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:170px}
 .foot{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.7}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -107,6 +111,13 @@ label.f textarea{resize:vertical;line-height:1.5}
 'use strict';
 var TITLE='Skincare Ingredient Decoder';
 var LS_KEY='skincare-decoder-v1';
+/* Backend that searches the web for a product's ingredient list (see worker/) */
+var LOOKUP_URL='https://skincare-lookup.elsa6118.workers.dev/lookup';
+var PW_KEY='skincare-lookup-password';
+/* Keep the password in memory too, so it still works when browser storage is blocked (e.g. private mode) */
+var PW_MEM='';
+function getPw(){if(PW_MEM)return PW_MEM;try{return localStorage.getItem(PW_KEY)||'';}catch(e){return '';}}
+function setPw(v){PW_MEM=v||'';try{if(v)localStorage.setItem(PW_KEY,v);else localStorage.removeItem(PW_KEY);}catch(e){}}
 /* key: [label, color] */
 var CATS={
  base:['Base & solvent','#9aa3ad'],
@@ -405,7 +416,7 @@ function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()
 
 var app=document.getElementById('app');
 var ART=null,SAMPLE=null,IMG=false;
-var view={sel:null,mode:'view',draft:null,preview:null,open:null,confirmDel:false,busy:''};
+var view={sel:null,mode:'view',draft:null,preview:null,open:null,confirmDel:false,busy:'',lookup:null,needPw:false};
 
 (function initSel(){
  var h=(location.hash||'').slice(1);
@@ -501,6 +512,17 @@ function listHTML(items,pid){
   '<div class="it head"><div>#</div><div>Ingredient</div><div>Category</div><div>What it does</div></div>'+rows+'</section>';
 }
 
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}}
+function sourcesHTML(title,sources,note,hint){
+ var links=(sources||[]).filter(function(u){return typeof u==='string'&&u.indexOf('https://')===0&&hostOf(u);});
+ return '<section class="card"><h3>'+esc(title)+'</h3>'+
+  (note?'<div class="hint">'+esc(note)+'</div>':'')+
+  (links.length?'<ul class="srcs">'+links.map(function(u){
+   return '<li><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(hostOf(u))+'</a></li>';
+  }).join('')+'</ul>':'')+
+  (hint?'<div class="hint" style="margin-top:8px">'+esc(hint)+'</div>':'')+'</section>';
+}
+
 function analysisHTML(p,isDraft){
  var all=p.ingredients||[];
  var items=analyze(all.slice(0,TOP_N));
@@ -513,6 +535,7 @@ function analysisHTML(p,isDraft){
    '<button class="btn" data-act="edit">Edit</button><button class="btn ghost" data-act="del">Delete</button>')+'</div>';
  }
  head+='</div>'+statsHTML(items,all.length)+stripHTML(items)+'</section>';
+ if(!isDraft&&p.sources&&p.sources.length)head+=sourcesHTML('🔎 Sources',p.sources,p.srcNote,'');
  return head+barsHTML(items)+warnHTML(items)+unknownHTML(items,isDraft)+listHTML(items,isDraft?'__draft':p.id);
 }
 
@@ -524,10 +547,16 @@ function editorHTML(){
    '<div class="photo"><span class="btn" aria-disabled="true"><span class="spin"></span> Reading photo…</span></div>':
    '<div class="photo"><label class="btn">📷 Read ingredients from a photo<input type="file" accept="image/*" id="f-photo" hidden></label><span class="hint">Snap the ingredient list on the back of the package. Korean and German work too.</span></div>';
  }
+ var lookup=view.busy==='lookup'?
+  '<div class="photo"><span class="btn" aria-disabled="true"><span class="spin"></span> Searching the web… this can take up to a minute</span></div>':
+  '<div class="photo">'+(view.needPw||!getPw()?'<input id="f-pw" class="pw" type="password" placeholder="App password" autocomplete="off">':'')+
+  '<button class="btn" data-act="lookup">🔎 Look up ingredients online</button>'+
+  '<span class="hint">Type the brand and product name first. The password is remembered on this browser.</span></div>';
  var types=TYPES.indexOf(d.type)<0&&d.type?[d.type].concat(TYPES):TYPES;
  return '<section class="card" id="editor"><h3>'+(d.id?'Edit product':'Add product')+'</h3>'+
   '<div class="grid2"><label class="f">Brand<input id="f-brand" value="'+esc(d.brand)+'" placeholder="e.g. Beauty of Joseon"></label>'+
   '<label class="f">Product name<input id="f-name" value="'+esc(d.name)+'" placeholder="e.g. Glow Replenishing Rice Milk"></label></div>'+
+  lookup+
   '<label class="f">Type<select id="f-type">'+types.map(function(t){return '<option'+(t===d.type?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></label>'+
   photo+
   '<label class="f">Ingredients<textarea id="f-ing" rows="7" placeholder="Paste the full ingredient list from the package or website. Separate with commas or new lines.">'+esc(d.text)+'</textarea></label>'+
@@ -546,6 +575,9 @@ function html(){
  out+='</section>';
  if(view.mode==='edit'){
   out+=editorHTML();
+  if(view.lookup)out+=view.lookup.found?
+   sourcesHTML('🔎 Found online, please check',view.lookup.sources,view.lookup.note,'Compare the list with the label on your bottle, then press Save to shelf.'):
+   sourcesHTML('🔎 Not found online',view.lookup.sources,view.lookup.note||'No full ingredient list was found. You can paste it yourself.','');
   if(view.preview)out+=analysisHTML(view.preview,true);
  } else {
   var p=current();
@@ -635,6 +667,46 @@ function decode(){
  });
 }
 
+function lookupOnline(){
+ syncDraft();var d=view.draft;if(!d)return;
+ if(!d.name.trim()){toast('Type the product name first');var fn=document.getElementById('f-name');if(fn)fn.focus();return;}
+ var pwEl=document.getElementById('f-pw');
+ var pw=pwEl?pwEl.value.trim():getPw();
+ if(!pw){toast('Enter the app password first');if(pwEl)pwEl.focus();return;}
+ view.busy='lookup';view.lookup=null;render();
+ var ctl=new AbortController();
+ var timer=setTimeout(function(){ctl.abort();},150000);
+ fetch(LOOKUP_URL,{
+  method:'POST',
+  headers:{'Content-Type':'application/json','X-App-Password':pw},
+  body:JSON.stringify({brand:d.brand.trim(),name:d.name.trim()}),
+  signal:ctl.signal
+ }).then(function(r){
+  return r.json().catch(function(){return{error:'bad_response',message:'The server sent an unreadable answer.'};})
+   .then(function(b){return{status:r.status,body:b||{}};});
+ }).then(function(res){
+  clearTimeout(timer);view.busy='';
+  var b=res.body;
+  if(res.status===401){setPw('');view.needPw=true;render();toast('Wrong app password, please type it again');return;}
+  setPw(pw);view.needPw=false;
+  if(b.error){render();toast(b.message||'The lookup failed, please try again');return;}
+  var ings=Array.isArray(b.ingredients)?b.ingredients.map(clean).filter(Boolean):[];
+  var found=b.found===true&&ings.length>0;
+  view.lookup={found:found,sources:Array.isArray(b.sources)?b.sources:[],note:clean(b.note)};
+  if(!found){render();toast('No ingredient list found online');return;}
+  if(b.brand&&!d.brand.trim())d.brand=clean(b.brand);
+  d.text=ings.join(', ');
+  view.preview={brand:d.brand.trim(),name:d.name.trim(),type:d.type,note:d.note.trim(),ingredients:ings};view.open=null;
+  /* render() copies the form fields back into the draft, so update the fields first */
+  var f=document.getElementById('f-ing');if(f)f.value=d.text;
+  var bf=document.getElementById('f-brand');if(bf)bf.value=d.brand;
+  render();toast('Found '+ings.length+' ingredients. Check them before saving');
+ }).catch(function(e){
+  clearTimeout(timer);view.busy='';render();
+  toast(e&&e.name==='AbortError'?'The lookup took too long, please try again':'Could not reach the lookup server. Check your internet connection');
+ });
+}
+
 function readPhoto(file){
  if(!SAMPLE)return;
  syncDraft();view.busy='photo';render();
@@ -664,9 +736,9 @@ function readPhoto(file){
 app.addEventListener('click',function(ev){
  var t=ev.target.closest('[data-act]');if(!t)return;
  var a=t.getAttribute('data-act');
- if(a==='new'){view.mode='edit';view.draft=blankDraft();view.preview=null;view.open=null;render();var ed=document.getElementById('editor');if(ed)ed.scrollIntoView({behavior:'smooth',block:'start'});return;}
- if(a==='open'){view.mode='view';view.sel=t.getAttribute('data-id');view.open=null;view.confirmDel=false;view.preview=null;setHash(view.sel);render();return;}
- if(a==='edit'){var p=current();if(!p)return;view.mode='edit';view.draft={id:p.id,brand:p.brand||'',name:p.name||'',type:p.type||TYPES[0],note:p.note||'',text:(p.ingredients||[]).join(', ')};view.preview=null;view.open=null;render();return;}
+ if(a==='new'){view.mode='edit';view.draft=blankDraft();view.preview=null;view.open=null;view.lookup=null;render();var ed=document.getElementById('editor');if(ed)ed.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(a==='open'){view.mode='view';view.sel=t.getAttribute('data-id');view.open=null;view.confirmDel=false;view.preview=null;view.lookup=null;setHash(view.sel);render();return;}
+ if(a==='edit'){var p=current();if(!p)return;view.mode='edit';view.draft={id:p.id,brand:p.brand||'',name:p.name||'',type:p.type||TYPES[0],note:p.note||'',text:(p.ingredients||[]).join(', ')};view.preview=null;view.open=null;view.lookup=null;render();return;}
  if(a==='del'){view.confirmDel=true;render();return;}
  if(a==='delno'){view.confirmDel=false;render();return;}
  if(a==='delyes'){
@@ -676,7 +748,8 @@ app.addEventListener('click',function(ev){
   if(view.sel)setHash(view.sel);
   render();persist();return;
  }
- if(a==='cancel'){view.mode='view';view.preview=null;view.draft=null;if(!current()&&S.products.length)view.sel=S.products[0].id;render();return;}
+ if(a==='lookup'){lookupOnline();return;}
+ if(a==='cancel'){view.mode='view';view.preview=null;view.draft=null;view.lookup=null;if(!current()&&S.products.length)view.sel=S.products[0].id;render();return;}
  if(a==='preview'||a==='save'){
   syncDraft();var d=view.draft,ings=parseList(d.text);
   if(!ings.length){toast('Paste an ingredient list first');return;}
@@ -687,8 +760,10 @@ app.addEventListener('click',function(ev){
   if(!d.name.trim()){toast('Give the product a name before saving');var fn=document.getElementById('f-name');if(fn)fn.focus();return;}
   var rec={id:d.id||('p-'+Date.now().toString(36)),brand:d.brand.trim(),name:d.name.trim(),type:d.type,date:today(),note:d.note.trim(),ingredients:ings};
   var i=S.products.findIndex(function(p){return p.id===rec.id;});
+  if(view.lookup&&view.lookup.found){rec.sources=view.lookup.sources;rec.srcNote=view.lookup.note;}
+  else if(i>=0&&S.products[i].sources){rec.sources=S.products[i].sources;rec.srcNote=S.products[i].srcNote;}
   if(i>=0){rec.date=S.products[i].date||rec.date;S.products[i]=rec;}else S.products.unshift(rec);
-  view.mode='view';view.sel=rec.id;view.draft=null;view.preview=null;view.open=null;setHash(rec.id);
+  view.mode='view';view.sel=rec.id;view.draft=null;view.preview=null;view.open=null;view.lookup=null;setHash(rec.id);
   render();window.scrollTo({top:0,behavior:'smooth'});persist();return;
  }
  if(a==='decode'){decode();return;}
