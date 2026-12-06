@@ -39,7 +39,7 @@ interface LookupResult {
   note: string;
 }
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5"; // $2 / $10 per million tokens (half of Opus 5.5)
 const MAX_ROUNDS = 6; // safety cap on the request loop
 
 const CORS_HEADERS = {
