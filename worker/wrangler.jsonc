@@ -5,7 +5,18 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true, // serve at https://skincare-lookup.<subdomain>.workers.dev
-  "preview_urls": false // no extra per-version preview URLs
+  "preview_urls": false, // no extra per-version preview URLs
+
+  // Cloud database for the shelf. In code it is `env.DB`.
+  // `wrangler dev` uses a local copy, so tests never touch the real data.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "skincare-shelf",
+      "database_id": "a058d396-7298-42fb-a368-97ea3961dc96"
+    }
+  ]
+
   // Secrets (ANTHROPIC_API_KEY, APP_PASSWORD) are NOT stored here.
   // Local testing: put them in .dev.vars (ignored by git).
   // Cloud: set them with `npx wrangler secret put <NAME>`.

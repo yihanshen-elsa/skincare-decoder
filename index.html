@@ -84,6 +84,7 @@ label.f textarea{resize:vertical;line-height:1.5}
 .srcs{margin:10px 0 0;padding-left:18px}
 .srcs li{margin:4px 0;font-size:14px}
 .srcs a{color:var(--accent);word-break:break-all}
+.sync{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--mute)}
 .pw{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:170px}
 .foot{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.7}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;max-width:90vw}
@@ -111,8 +112,14 @@ label.f textarea{resize:vertical;line-height:1.5}
 'use strict';
 var TITLE='Skincare Ingredient Decoder';
 var LS_KEY='skincare-decoder-v1';
-/* Backend that searches the web for a product's ingredient list (see worker/) */
-var LOOKUP_URL='https://skincare-lookup.elsa6118.workers.dev/lookup';
+/* Backend (see worker/): web ingredient lookup + the cloud shelf database.
+   For local testing open the page with ?api=http://localhost:8787 (only localhost is accepted,
+   so a shared link can never send the password to someone else's server). */
+var API=(function(){
+ try{var q=new URLSearchParams(location.search).get('api');if(q&&/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q))return q;}catch(e){}
+ return 'https://skincare-lookup.elsa6118.workers.dev';
+})();
+var LOOKUP_URL=API+'/lookup';
 var PW_KEY='skincare-lookup-password';
 /* Keep the password in memory too, so it still works when browser storage is blocked (e.g. private mode) */
 var PW_MEM='';
@@ -565,10 +572,20 @@ function editorHTML(){
   (S.products.length?'<button class="btn ghost" data-act="cancel">Cancel</button>':'')+'</div></section>';
 }
 
+function syncHTML(){
+ var st=cloud.state;
+ if(st==='loading')return '<div class="sync"><span class="spin"></span> Syncing with the cloud…</div>';
+ if(st==='on')return '<div class="sync">☁️ Synced across your devices</div>';
+ if(st==='offline')return '<div class="sync">⚠️ Offline. Changes are saved in this browser and will sync later. <button class="btn ghost" data-act="connect">Try again</button></div>';
+ return '<div class="sync"><input id="sync-pw" class="pw" type="password" placeholder="App password" autocomplete="off">'+
+  '<button class="btn" data-act="connect">☁️ Sync across devices</button>'+
+  '<span class="hint">'+(st==='needpw'?'Wrong password, please try again.':'Keep your shelf in the cloud.')+'</span></div>';
+}
+
 function html(){
  var out='<header class="top"><h1>Skincare Ingredient Decoder</h1><p class="sub">Paste a full ingredient list to see what each ingredient does</p></header>';
  out+='<section class="card"><div class="shelf-h"><h2>My shelf<span>'+S.products.length+'</span></h2>'+
-  '<button class="btn primary" data-act="new">＋ Add product</button></div>';
+  '<button class="btn primary" data-act="new">＋ Add product</button></div>'+syncHTML();
  out+=S.products.length?'<div class="chips">'+S.products.map(function(p){
   return '<button class="pchip'+(p.id===view.sel&&view.mode==='view'?' on':'')+'" data-act="open" data-id="'+esc(p.id)+'"><small>'+esc(p.brand||p.type||'')+'</small><b>'+esc(p.name||'Untitled')+'</b></button>';
  }).join('')+'</div>':'<div class="empty">No products yet. Use the button at the top right to add your first one.</div>';
@@ -615,7 +632,105 @@ function buildDoc(st){
  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+TITLE+'</title>\n<style id="css">'+css+'</style>\n</head>\n<body>\n<div id="app"></div>\n<div id="toast"></div>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="main">'+main+'<\/script>\n</body>\n</html>\n';
 }
 function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+/* ---------- Cloud sync ----------
+   Every change goes into a "pending" list first, then gets sent to the cloud.
+   If sending fails (offline), the list is kept in this browser and sent next time. */
+var PENDING_KEY='skincare-cloud-pending';
+var SYNCED_KEY='skincare-cloud-synced'; /* set once this browser has uploaded its old shelf */
+var cloud={state:'off'}; /* off | loading | on | offline | needpw */
+var PEND=(function(){
+ try{var p=JSON.parse(localStorage.getItem(PENDING_KEY)||'null');if(p&&p.put&&p.del&&p.custom)return p;}catch(e){}
+ return {put:{},del:{},custom:{}};
+})();
+var SYNCED_MEM=false;
+function savePending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(PEND));}catch(e){}}
+function synced(){if(SYNCED_MEM)return true;try{return localStorage.getItem(SYNCED_KEY)==='1';}catch(e){return false;}}
+function markSynced(){SYNCED_MEM=true;try{localStorage.setItem(SYNCED_KEY,'1');}catch(e){}}
+function payload(p){
+ return {id:p.id,brand:p.brand||'',name:p.name||'',type:p.type||'',date:p.date||'',note:p.note||'',
+  ingredients:p.ingredients||[],sources:p.sources||[],srcNote:p.srcNote||''};
+}
+function queuePut(p){delete PEND.del[p.id];PEND.put[p.id]=payload(p);savePending();}
+function queueDel(id){delete PEND.put[id];PEND.del[id]=1;savePending();}
+function addCustom(k,e){S.custom[k]=e;PEND.custom[k]=e;savePending();}
+function setCloud(st){cloud.state=st;render();}
+
+/* Call the backend. Throws an error with .code on failure. */
+function api(method,path,body){
+ var h={'X-App-Password':getPw()};
+ if(body)h['Content-Type']='application/json';
+ return fetch(API+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
+  return r.json().catch(function(){return{};}).then(function(b){
+   if(r.ok)return b;
+   var e=new Error(b.message||('HTTP '+r.status));e.code=r.status===401?'wrong_password':(b.error||'http');throw e;
+  });
+ });
+}
+function cloudFail(e){
+ if(e&&e.code==='wrong_password'){setPw('');view.needPw=true;setCloud('needpw');}
+ else setCloud('offline');
+}
+
+/* Send everything in the pending list, one request at a time. */
+var chain=Promise.resolve();
+function flush(){chain=chain.then(doFlush,doFlush);return chain;}
+function doFlush(){
+ if(!getPw())return Promise.resolve();
+ var jobs=[];
+ Object.keys(PEND.put).forEach(function(id){jobs.push(function(){
+  var p=PEND.put[id];if(!p)return;
+  return api('PUT','/products/'+encodeURIComponent(id),p).then(function(){if(PEND.put[id]===p){delete PEND.put[id];savePending();}});
+ });});
+ Object.keys(PEND.del).forEach(function(id){jobs.push(function(){
+  if(!PEND.del[id])return;
+  return api('DELETE','/products/'+encodeURIComponent(id)).then(function(){delete PEND.del[id];savePending();});
+ });});
+ var ck=Object.keys(PEND.custom);
+ for(var i=0;i<ck.length;i+=150)(function(keys){jobs.push(function(){
+  var batch={};keys.forEach(function(k){if(PEND.custom[k])batch[k]=PEND.custom[k];});
+  return api('PUT','/custom',{entries:batch}).then(function(){
+   keys.forEach(function(k){if(PEND.custom[k]===batch[k])delete PEND.custom[k];});savePending();
+  });
+ });})(ck.slice(i,i+150));
+ return jobs.reduce(function(pr,job){return pr.then(job);},Promise.resolve())
+  .then(function(){if(cloud.state!=='on')setCloud('on');},cloudFail);
+}
+
+/* Read the shelf from the cloud and show it. */
+function cloudLoad(){
+ if(!getPw()){setCloud('off');return Promise.resolve();}
+ setCloud('loading');
+ return api('GET','/shelf').then(applyShelf).catch(cloudFail);
+}
+function applyShelf(b){
+ var cp=Array.isArray(b.products)?b.products:[],cc=b.custom||{},ids={};
+ cp.forEach(function(p){ids[p.id]=1;});
+ /* First sync on this browser: upload what is here but not in the cloud yet */
+ if(!synced()){
+  S.products.forEach(function(p){if(!ids[p.id]&&!PEND.del[p.id])queuePut(p);});
+  Object.keys(S.custom).forEach(function(k){if(!cc[k])PEND.custom[k]=S.custom[k];});
+  savePending();markSynced();
+ }
+ /* Cloud list, with changes that are still waiting to be sent on top */
+ var list=cp.filter(function(p){return !PEND.del[p.id];}).map(function(p){return PEND.put[p.id]||p;});
+ Object.keys(PEND.put).forEach(function(id){if(!ids[id])list.unshift(PEND.put[id]);});
+ S.products=list;
+ Object.keys(cc).forEach(function(k){S.custom[k]=cc[k];});
+ S.products.forEach(function(p){p.local=true;});saveLocal();
+ if(view.mode==='view'&&!current()){
+  if(S.products.length)view.sel=S.products[0].id;else{view.mode='edit';view.draft=blankDraft();}
+ }
+ setCloud('on');
+ return flush();
+}
+
 function persist(){
+ if(cloud.state!=='off'){
+  S.products.forEach(function(p){p.local=true;});saveLocal();
+  return flush().then(function(){
+   toast(cloud.state==='on'?'Saved to the cloud':cloud.state==='needpw'?'Saved in this browser. Enter the app password to sync':'Offline. Saved in this browser, will sync later');
+  });
+ }
  if(ART){
   S.products.forEach(function(p){delete p.local;});
   var doc=buildDoc({v:1,products:S.products,custom:S.custom});
@@ -654,8 +769,8 @@ function decode(){
    if(!e.func)return;
    var src=unk[i]&&norm(unk[i])===norm(r.inci)?unk[i]:(r.inci||unk[i]);
    if(!src)return;
-   S.custom[normNP(src)]=e;S.custom[norm(src)]=e;
-   if(unk[i]&&unk[i]!==src){S.custom[normNP(unk[i])]=e;}
+   addCustom(normNP(src),e);addCustom(norm(src),e);
+   if(unk[i]&&unk[i]!==src){addCustom(normNP(unk[i]),e);}
    n++;
   });
   view.busy='';render();
@@ -689,6 +804,7 @@ function lookupOnline(){
   var b=res.body;
   if(res.status===401){setPw('');view.needPw=true;render();toast('Wrong app password, please type it again');return;}
   setPw(pw);view.needPw=false;
+  if(cloud.state==='off'||cloud.state==='needpw')cloudLoad();
   if(b.error){render();toast(b.message||'The lookup failed, please try again');return;}
   var ings=Array.isArray(b.ingredients)?b.ingredients.map(clean).filter(Boolean):[];
   var found=b.found===true&&ings.length>0;
@@ -742,6 +858,7 @@ app.addEventListener('click',function(ev){
  if(a==='del'){view.confirmDel=true;render();return;}
  if(a==='delno'){view.confirmDel=false;render();return;}
  if(a==='delyes'){
+  queueDel(view.sel);
   S.products=S.products.filter(function(p){return p.id!==view.sel;});
   view.confirmDel=false;view.sel=S.products.length?S.products[0].id:null;
   if(!view.sel){view.mode='edit';view.draft=blankDraft();}
@@ -749,6 +866,11 @@ app.addEventListener('click',function(ev){
   render();persist();return;
  }
  if(a==='lookup'){lookupOnline();return;}
+ if(a==='connect'){
+  var sp=document.getElementById('sync-pw');
+  if(sp){var v=sp.value.trim();if(!v){toast('Enter the app password first');sp.focus();return;}setPw(v);}
+  cloudLoad();return;
+ }
  if(a==='cancel'){view.mode='view';view.preview=null;view.draft=null;view.lookup=null;if(!current()&&S.products.length)view.sel=S.products[0].id;render();return;}
  if(a==='preview'||a==='save'){
   syncDraft();var d=view.draft,ings=parseList(d.text);
@@ -763,6 +885,7 @@ app.addEventListener('click',function(ev){
   if(view.lookup&&view.lookup.found){rec.sources=view.lookup.sources;rec.srcNote=view.lookup.note;}
   else if(i>=0&&S.products[i].sources){rec.sources=S.products[i].sources;rec.srcNote=S.products[i].srcNote;}
   if(i>=0){rec.date=S.products[i].date||rec.date;S.products[i]=rec;}else S.products.unshift(rec);
+  queuePut(rec);
   view.mode='view';view.sel=rec.id;view.draft=null;view.preview=null;view.open=null;view.lookup=null;setHash(rec.id);
   render();window.scrollTo({top:0,behavior:'smooth'});persist();return;
  }
@@ -783,6 +906,7 @@ window.addEventListener('hashchange',function(){
 });
 
 render();
+if(getPw())cloudLoad();
 
 if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('artifact').then(function(a){ART=a||null;render();}).catch(function(){});
